@@ -1,0 +1,103 @@
+
+/* ---------- Theme ---------- */
+:root {
+    --bg: #FAF6EF;
+    --card: #FFFDF8;
+    --ink: #2B2A33;
+    --muted: #7A7566;
+    --primary: #5B3A29;      /* leather brown */
+    --accent: #C9822B;       /* warm amber (progress ring) */
+    --track: #E8E0D0;
+}
+
+/* ---------- Page ---------- */
+.stApp {
+    background-color: var(--bg);
+}
+
+[data-testid="stHeader"] {
+    background-color: transparent;
+}
+
+.block-container {
+    padding-top: 2rem;
+    max-width: 1100px;
+}
+
+.app-title {
+    color: var(--primary);
+    font-size: 38px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.app-subtitle {
+    color: var(--muted);
+    margin-bottom: 18px;
+}
+
+/* ---------- Book cards ---------- */
+.no-cover {
+    display: grid;
+    place-items: center;
+    height: 120px;
+    border-radius: 10px;
+    background: var(--track);
+    font-size: 32px;
+}
+
+[data-testid="stImage"] img {
+    border-radius: 10px;
+}
+
+.stars {
+    color: var(--accent);
+    letter-spacing: 2px;
+}
+
+.meta {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---------- Circular progress ring ---------- */
+.ring {
+    --pct: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--track) 0);
+}
+
+.ring::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: var(--card);
+}
+
+.ring span {
+    position: relative;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+/* ---------- Buttons ---------- */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 9px;
+}
+
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #3E271B;
+    color: white;
+}

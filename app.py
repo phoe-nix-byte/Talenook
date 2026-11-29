@@ -1,261 +1,208 @@
-# app.py  —  Book Tracker (Streamlit)
+# app.py
 
-import json
-import uuid
-from datetime import date
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
-# -----------------------------------
-# 1. CONFIG
-# -----------------------------------
-
-st.set_page_config(page_title="Book Tracker", page_icon="📚", layout="wide")
-
-DATA_FILE = Path(__file__).parent / "books.json"
-STATUSES = ["Want to read", "Reading", "Finished"]
-STATUS_ICONS = {"Want to read": "🔖", "Reading": "📖", "Finished": "✅"}
-
+from services import db
+from services.book_search import search_books
 
 # -----------------------------------
-# 2. DATA LAYER
+# 1. SETUP
 # -----------------------------------
 
-def load_books():
-    if DATA_FILE.exists():
-        try:
-            return json.loads(DATA_FILE.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return []
-    return []
+st.set_page_config(page_title="My Bookshelf", page_icon="📚", layout="wide")
+
+BASE_DIR = Path(__file__).parent
+ICONS = {"Want to read": "🔖", "Reading": "📖", "Read": "✅"}
+EMPTY = {
+    "Want to read": "Nothing here yet. Use the Search tab to find your next book.",
+    "Reading": "You're not reading anything right now.",
+    "Read": "Finished books will show up here.",
+}
 
 
-def save_books():
-    DATA_FILE.write_text(
-        json.dumps(st.session_state.books, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+def load_css(path):
+    css = Path(path).read_text(encoding="utf-8")
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 
-def add_book(title, author, genre, pages, status):
-    book = {
-        "id": uuid.uuid4().hex[:8],
-        "title": title.strip(),
-        "author": author.strip(),
-        "genre": genre.strip(),
-        "pages": int(pages),
-        "pages_read": int(pages) if status == "Finished" and pages else 0,
-        "status": status,
-        "rating": 0,  # 0 = not rated
-        "notes": "",
-        "added_on": date.today().isoformat(),
-        "finished_on": date.today().isoformat() if status == "Finished" else None,
-    }
-    st.session_state.books.append(book)
-    save_books()
+load_css(BASE_DIR / "assets" / "styles.css")
+db.init_db()
+
+if "flash" in st.session_state:
+    st.toast(st.session_state.pop("flash"))
 
 
-def update_book(book, status, pages_read, rating, notes):
-    book["status"] = status
-    book["pages_read"] = pages_read
-    book["rating"] = rating
-    book["notes"] = notes
+# -----------------------------------
+# 2. HELPERS
+# -----------------------------------
 
-    if status == "Finished":
-        if book["pages"] > 0:
-            book["pages_read"] = book["pages"]
-        if not book["finished_on"]:
-            book["finished_on"] = date.today().isoformat()
+def stars(n):
+    if not n:
+        return '<span class="meta">Not rated</span>'
+    return f'<span class="stars">{"★" * n}{"☆" * (5 - n)}</span>'
+
+
+def ring(book):
+    pct = min(round(100 * book["pages_read"] / book["pages"]), 100) if book["pages"] else 0
+    return f'<div class="ring" style="--pct:{pct}"><span>{pct}%</span></div>'
+
+
+def cover(url):
+    if url:
+        st.image(url)
     else:
-        book["finished_on"] = None
-
-    save_books()
-
-
-def delete_book(book_id):
-    st.session_state.books = [
-        b for b in st.session_state.books if b["id"] != book_id
-    ]
-    save_books()
-
-
-if "books" not in st.session_state:
-    st.session_state.books = load_books()
+        st.markdown('<div class="no-cover">📘</div>', unsafe_allow_html=True)
 
 
 # -----------------------------------
-# 3. UI PIECES
+# 3. BOOKSHELF
 # -----------------------------------
-
-def add_book_tab():
-    st.subheader("Add a book")
-
-    with st.form("add_book_form", clear_on_submit=True):
-        c1, c2 = st.columns(2)
-        title = c1.text_input("Title *")
-        author = c2.text_input("Author")
-
-        c3, c4, c5 = st.columns(3)
-        genre = c3.text_input("Genre")
-        pages = c4.number_input("Total pages", min_value=0, step=10)
-        status = c5.selectbox("Status", STATUSES)
-
-        if st.form_submit_button("Add book", use_container_width=True):
-            if not title.strip():
-                st.error("Please enter a title.")
-            else:
-                add_book(title, author, genre, pages, status)
-                st.success(f"Added “{title.strip()}”.")
-
 
 def book_card(book):
-    icon = STATUS_ICONS[book["status"]]
-    stars = "⭐" * book["rating"] if book["rating"] else "unrated"
-
     with st.container(border=True):
-        st.markdown(f"### {icon} {book['title']}")
-        meta = " · ".join(
-            x for x in [book["author"], book["genre"], stars] if x
-        )
-        st.caption(meta)
+        c1, c2 = st.columns([1, 3])
 
-        if book["pages"] > 0:
-            pct = min(book["pages_read"] / book["pages"], 1.0)
-            st.progress(pct, text=f"{book['pages_read']} / {book['pages']} pages")
+        with c1:
+            cover(book["cover_url"])
 
-        with st.expander("Update / notes"):
+        with c2:
+            st.markdown(f"**{book['title']}**")
+            st.caption(book["author"] or "Unknown author")
+
+            if book["status"] == "Reading":
+                st.markdown(ring(book), unsafe_allow_html=True)
+                st.caption(f"{book['pages_read']} / {book['pages'] or '?'} pages")
+            elif book["status"] == "Read":
+                st.markdown(stars(book["rating"]), unsafe_allow_html=True)
+                if book["finished_on"]:
+                    st.caption(f"Finished {book['finished_on']}")
+            elif book["pages"]:
+                st.caption(f"{book['pages']} pages")
+
+        with st.expander("Update / rate / notes"):
             with st.form(f"edit_{book['id']}"):
-                c1, c2, c3 = st.columns(3)
+                a, b = st.columns(2)
+                status = a.selectbox(
+                    "Shelf", db.STATUSES, index=db.STATUSES.index(book["status"])
+                )
+                rating = b.slider("Rating (0 = none)", 0, 5, book["rating"])
 
-                status = c1.selectbox(
-                    "Status", STATUSES, index=STATUSES.index(book["status"])
-                )
-                pages_read = c2.number_input(
-                    "Pages read",
-                    min_value=0,
-                    max_value=book["pages"] if book["pages"] > 0 else None,
-                    value=book["pages_read"],
-                )
-                rating = c3.slider("Rating (0 = none)", 0, 5, book["rating"])
+                a, b = st.columns(2)
+                pages = a.number_input("Total pages", 0, value=book["pages"])
+                pages_read = b.number_input("Pages read", 0, value=book["pages_read"])
+
                 notes = st.text_area("Notes", value=book["notes"])
 
-                save_col, delete_col = st.columns(2)
-                saved = save_col.form_submit_button(
-                    "Save", use_container_width=True
-                )
-                deleted = delete_col.form_submit_button(
-                    "Delete book", use_container_width=True
-                )
-
-                if saved:
-                    update_book(book, status, pages_read, rating, notes)
+                save, remove = st.columns(2)
+                if save.form_submit_button("Save", use_container_width=True):
+                    db.update_book(book["id"], status, pages, pages_read, rating, notes)
                     st.rerun()
-                if deleted:
-                    delete_book(book["id"])
+                if remove.form_submit_button("Remove", use_container_width=True):
+                    db.delete_book(book["id"])
                     st.rerun()
 
 
-def library_tab():
-    books = st.session_state.books
+def shelf_tab():
+    books = db.list_books()
+    tabs = st.tabs([
+        f"{ICONS[s]} {s} ({sum(b['status'] == s for b in books)})"
+        for s in db.STATUSES
+    ])
 
-    if not books:
-        st.info("Your library is empty. Add your first book in the next tab.")
-        return
+    for tab, status in zip(tabs, db.STATUSES):
+        with tab:
+            items = [b for b in books if b["status"] == status]
+            if not items:
+                st.info(EMPTY[status])
+                continue
 
-    f1, f2, f3 = st.columns([2, 2, 1])
-    query = f1.text_input("Search title, author, or genre")
-    statuses = f2.multiselect("Status", STATUSES, default=STATUSES)
-    sort_by = f3.selectbox("Sort by", ["Recently added", "Title", "Rating"])
+            for i in range(0, len(items), 2):
+                cols = st.columns(2)
+                for col, book in zip(cols, items[i:i + 2]):
+                    with col:
+                        book_card(book)
 
-    q = query.lower().strip()
-    shown = [
-        b for b in books
-        if b["status"] in statuses
-        and (q in f"{b['title']} {b['author']} {b['genre']}".lower())
-    ]
 
-    if sort_by == "Title":
-        shown.sort(key=lambda b: b["title"].lower())
-    elif sort_by == "Rating":
-        shown.sort(key=lambda b: b["rating"], reverse=True)
-    else:
-        shown.reverse()
+# -----------------------------------
+# 4. SEARCH
+# -----------------------------------
 
-    st.caption(f"Showing {len(shown)} of {len(books)} books")
+def search_tab():
+    with st.form("search_form"):
+        query = st.text_input(
+            "Search by title or author", placeholder="e.g. Piranesi"
+        )
+        go = st.form_submit_button("Search", use_container_width=True)
 
-    for i in range(0, len(shown), 2):
+    if go and query.strip():
+        try:
+            st.session_state["results"] = search_books(query.strip())
+        except Exception as e:
+            st.error(f"Search failed: {e}")
+
+    results = st.session_state.get("results", [])
+    owned = {b["olid"] for b in db.list_books()}
+
+    if go and query.strip() and not results:
+        st.info("No books found.")
+
+    for i in range(0, len(results), 2):
         cols = st.columns(2)
-        for col, book in zip(cols, shown[i:i + 2]):
+        for col, book in zip(cols, results[i:i + 2]):
             with col:
-                book_card(book)
+                result_card(book, book["olid"] in owned)
 
 
-def stats_tab():
-    books = st.session_state.books
+def result_card(book, owned):
+    with st.container(border=True):
+        c1, c2 = st.columns([1, 3])
 
-    if not books:
-        st.info("Add some books to see your stats.")
-        return
+        with c1:
+            cover(book["cover_url"])
 
-    df = pd.DataFrame(books)
-    finished = df[df["status"] == "Finished"]
-    rated = df[df["rating"] > 0]
-
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total books", len(df))
-    m2.metric("Finished", len(finished))
-    m3.metric("Pages read", int(df["pages_read"].sum()))
-    m4.metric(
-        "Average rating",
-        f"{rated['rating'].mean():.1f} ⭐" if len(rated) else "–",
-    )
-
-    st.divider()
-
-    left, right = st.columns(2)
-
-    with left:
-        st.subheader("By status")
-        st.bar_chart(df["status"].value_counts().reindex(STATUSES, fill_value=0))
-
-    with right:
-        st.subheader("Finished per month")
-        if len(finished):
-            months = (
-                pd.to_datetime(finished["finished_on"])
-                .dt.to_period("M")
-                .astype(str)
-                .value_counts()
-                .sort_index()
+        with c2:
+            st.markdown(f"**{book['title']}**")
+            st.caption(book["author"] or "Unknown author")
+            meta = " · ".join(
+                x for x in [
+                    str(book["year"]) if book["year"] else "",
+                    f"{book['pages']} pages" if book["pages"] else "",
+                ] if x
             )
-            st.bar_chart(months)
-        else:
-            st.caption("Nothing finished yet.")
+            if meta:
+                st.caption(meta)
 
-    st.divider()
-    st.download_button(
-        "Download library as CSV",
-        df.to_csv(index=False).encode("utf-8"),
-        file_name="my_books.csv",
-        mime="text/csv",
-    )
+        if owned:
+            st.caption("✓ Already on your shelf")
+            return
+
+        cols = st.columns(3)
+        for col, status in zip(cols, db.STATUSES):
+            if col.button(f"{ICONS[status]} {status}", key=f"add_{book['olid']}_{status}",
+                          use_container_width=True):
+                db.add_book(book, status)
+                st.session_state["flash"] = f"Added “{book['title']}” to {status}"
+                st.rerun()
 
 
 # -----------------------------------
-# 4. PAGE
+# 5. PAGE
 # -----------------------------------
 
-st.title("📚 Book Tracker")
+st.markdown('<div class="app-title">📚 My Bookshelf</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="app-subtitle">Track what you want to read, what you\'re reading, '
+    "and what you've finished.</div>",
+    unsafe_allow_html=True,
+)
 
-tab_library, tab_add, tab_stats = st.tabs(["Library", "Add book", "Stats"])
+tab_shelf, tab_search = st.tabs(["My Bookshelf", "🔎 Search books"])
 
-with tab_library:
-    library_tab()
+with tab_shelf:
+    shelf_tab()
 
-with tab_add:
-    add_book_tab()
-
-with tab_stats:
-    stats_tab()
+with tab_search:
+    search_tab()
+    
