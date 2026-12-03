@@ -101,13 +101,9 @@ def book_card(book):
                 )
 
                 rating = star_ratings(
-                    # label="Your rating",
-                    # maxValue=5,
-                    defaultValue=float(book["rating"]),
-                    key=f"rating_{book['id']}",
-                    size=24,
+                    "",
+                    numStars=5,
                 )
-
                 st.caption(
                     f"Total pages: {book['pages'] or 'Unavailable'}"
                 )
