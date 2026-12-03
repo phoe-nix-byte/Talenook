@@ -63,18 +63,30 @@ def init_db():
 # ---------- Catalog ----------
 
 def catalog_insert_many(books):
-    """Insert books into the catalog, skipping ones already there.
-    Returns how many were new."""
+    """Insert books into the cataloge and fill missing page counts."""
     rows = [
-        (b["olid"], b["title"], b.get("author", ""), b.get("cover_url", ""),
-         b.get("pages") or 0, b.get("year"))
+        (b["olid"], 
+         b["title"], 
+         b.get("author", ""), 
+         b.get("cover_url", ""),
+         b.get("pages") or 0, 
+         b.get("year"),
+         )
         for b in books if b.get("olid")
     ]
     with closing(_connect()) as conn:
         conn.executemany(
-            """INSERT OR IGNORE INTO catalog
-               (olid, title, author, cover_url, pages, year)
-               VALUES (?,?,?,?,?,?)""",
+            """
+            INSERT INTO catalog
+                (olid, title, author, cover_url, pages, year)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(olid) DO UPDATE SET
+                pages = CASE
+                    WHEN catalog.pages = 0 AND excluded.pages > 0
+                    THEN excluded.pages
+                    ELSE catalog.pages
+                END
+            """,
             rows,
         )
         conn.commit()

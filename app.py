@@ -6,6 +6,7 @@ import streamlit as st
 
 from services import db
 from services.book_search import search_books
+from streamlit_star_ratings import st_star_rating
 
 # -----------------------------------
 # 1. SETUP
@@ -44,11 +45,6 @@ def stars(n):
     return f'<span class="stars">{"★" * n}{"☆" * (5 - n)}</span>'
 
 
-def ring(book):
-    pct = min(round(100 * book["pages_read"] / book["pages"]), 100) if book["pages"] else 0
-    return f'<div class="ring" style="--pct:{pct}"><span>{pct}%</span></div>'
-
-
 def cover(url):
     if url:
         st.image(url)
@@ -71,37 +67,113 @@ def book_card(book):
             st.markdown(f"**{book['title']}**")
             st.caption(book["author"] or "Unknown author")
 
+            # READING STATUS
             if book["status"] == "Reading":
-                st.markdown(ring(book), unsafe_allow_html=True)
-                st.caption(f"{book['pages_read']} / {book['pages'] or '?'} pages")
+                total_pages = book["pages"]
+                current_page = min(book["pages_read"], total_pages) if total_pages else 0
+
+                if total_pages > 0:
+                    progress = round((current_page / total_pages) * 100)
+
+                    st.progress(progress / 100)
+                    st.caption(
+                        f"📖 {current_page} / {total_pages} pages · " 
+                        f"{progress}% complete"
+                    )
+                    st.caption(f"{total_pages - current_page} pages remaining")
+
+                    # UPDATE READING PROGRESS
+                    with st.form(f"progress_{book['id']}"):
+                        new_page = st.number_input(
+                            "Currently on page",
+                            min_value=0,
+                            max_value=total_pages,
+                            value=current_page,
+                            step=1,
+                        )
+
+                        update = st.form_submit_button(
+                            "Update progress",
+                            use_container_width=True,
+                        )
+
+                        if update:
+                            db.update_book(
+                                book["id"],
+                                book["status"],
+                                total_pages,
+                                int(new_page),
+                                book["rating"],
+                                book["notes"],
+                            )
+                            st.toast("Reading progress updated! 📚")
+                            st.rerun()
+
+                else:
+                    st.info("Add the total page count to track your progress.")
+         
+            # FINISHED BOOK
             elif book["status"] == "Read":
                 st.markdown(stars(book["rating"]), unsafe_allow_html=True)
                 if book["finished_on"]:
                     st.caption(f"Finished {book['finished_on']}")
+
+            # WANT TO READ
             elif book["pages"]:
                 st.caption(f"{book['pages']} pages")
 
+        # EDIT BOOK DETAILS
         with st.expander("Update / rate / notes"):
             with st.form(f"edit_{book['id']}"):
+
                 a, b = st.columns(2)
+
                 status = a.selectbox(
-                    "Shelf", db.STATUSES, index=db.STATUSES.index(book["status"])
+                    "Shelf",
+                    db.STATUSES,
+                    index=db.STATUSES.index(book["status"]),
                 )
-                rating = b.slider("Rating (0 = none)", 0, 5, book["rating"])
 
-                a, b = st.columns(2)
-                pages = a.number_input("Total pages", 0, value=book["pages"])
-                pages_read = b.number_input("Pages read", 0, value=book["pages_read"])
+                rating = st_star_rating(
+                    label="Your rating",
+                    maxValue=5,
+                    defaultValue=int(book["rating"]),
+                    key=f"rating_{book['id']}",
+                    size=24,
+                )
 
-                notes = st.text_area("Notes", value=book["notes"])
+                # Total pages come from Open Library.
+                # Users cannot manually change the page count.
+                st.caption(f"Total pages: {book['pages'] or 'Unavailable'}")
+
+                notes = st.text_area(
+                    "Notes",
+                    value=book["notes"],
+                )
 
                 save, remove = st.columns(2)
-                if save.form_submit_button("Save", use_container_width=True):
-                    db.update_book(book["id"], status, pages, pages_read, rating, notes)
+
+                if save.form_submit_button(
+                    "Save",
+                    use_container_width=True,
+                ):
+                    db.update_book(
+                        book["id"],
+                        status,
+                        book["pages"],
+                        book["pages_read"],
+                        rating,
+                        notes,
+                    )
                     st.rerun()
-                if remove.form_submit_button("Remove", use_container_width=True):
+
+                if remove.form_submit_button(
+                    "Remove",
+                    use_container_width=True,
+                ):
                     db.delete_book(book["id"])
                     st.rerun()
+
 
 
 def shelf_tab():
