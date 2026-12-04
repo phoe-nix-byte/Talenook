@@ -20,7 +20,7 @@
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 5rem !important;
     max-width: 1100px;
 }
 
@@ -125,4 +125,8 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     font-size: 1.6rem !important;
     line-height: 1 !important;
     color: inherit !important;
+}
+
+.st-key-theme_btn {
+    margin-top: 1rem;
 }

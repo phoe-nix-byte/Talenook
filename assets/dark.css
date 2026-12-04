@@ -1,10 +1,13 @@
 /* Dark theme overrides: loaded after styles.css when the toggle is on */
 
 .stApp,
-[data-testid="stAppViewContainer"],
-[data-testid="stHeader"] {
+[data-testid="stAppViewContainer"] {
     background: #1c1a17 !important;
     color-scheme: dark;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
 }
 
 .stApp, .stApp p, .stApp label, .stApp li,
@@ -75,14 +78,14 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
 
 .st-key-theme_btn button {
     background: transparent !important;
-    /* border: none !important;
+    border: none !important;
     box-shadow: none !important;
     width: 2.6rem !important;
     height: 2.6rem !important;
     min-height: 2.6rem !important;
     padding: 0 !important;
     overflow: visible !important;
-    line-height: 1 !important; */
+    line-height: 1 !important;
     color: #efe8dc !important;
 }
 
@@ -92,8 +95,6 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
 
 .st-key-theme_btn button,
 .st-key-theme_btn button span {
-    /* font-size: 1.6rem !important;
-    line-height: 1 !important; */
     color: #efe8dc !important;
 }
 
