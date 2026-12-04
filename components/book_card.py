@@ -5,6 +5,7 @@ from services import db
 from components.common import cover, stars
 from streamlit_star_rating import st_star_rating
 
+
 def book_card(book):
     """Display a book on the user's bookshelf."""
 
@@ -103,82 +104,105 @@ def book_card(book):
             elif book["pages"]:
                 st.caption(f"{book['pages']} pages")
 
-        # -----------------------------------
+                # -----------------------------------
         # EDIT BOOK DETAILS
         # -----------------------------------
 
-        with st.expander("Update / rate / notes"):
+        expander_key = f"expander_open_{book['id']}"
 
-            rating_key = f"rating_{book['id']}"
-            widget_key = f"rating_widget_{book['id']}"
+        if expander_key not in st.session_state:
+            st.session_state[expander_key] = False
 
-            # Initialize the saved rating
-            if rating_key not in st.session_state:
-                st.session_state[rating_key] = float(
-                    book["rating"] or 0
-                )
+        # Toggle editor visibility
+        def toggle_editor(key):
+            st.session_state[key] = not st.session_state.get(key, False)
 
-            # STAR RATING (outside the form)
-            selected_rating = st_star_rating(
-                label="Your rating",
-                maxValue=5,
-                defaultValue=int(float(book["rating"] or 0)),
-                key=f"rating_widget_{book['id']}",
-                size=24,
-            )
+        st.button(
+            "Close update / rate / notes"
+            if st.session_state[expander_key]
+            else "Update / rate / notes",
+            key=f"toggle_editor_{book['id']}",
+            on_click=toggle_editor,
+            args=(expander_key,),
+            use_container_width=True,
+        )
 
-            if selected_rating is not None:
-                st.session_state[rating_key] = float(
-                    selected_rating
-                )
+        if st.session_state[expander_key]:
 
-            # OTHER BOOK DETAILS
-            with st.form(f"edit_{book['id']}"):
+            with st.container(border=True):
 
-                status = st.selectbox(
-                    "Shelf",
-                    db.STATUSES,
-                    index=db.STATUSES.index(book["status"]),
-                )
+                rating_key = f"rating_{book['id']}"
+                widget_key = f"rating_widget_{book['id']}"
 
-                st.caption(
-                    f"Total pages: {book['pages'] or 'Unavailable'}"
-                )
-
-                notes = st.text_area(
-                    "Notes",
-                    value=book["notes"] or "",
-                )
-
-                save, remove = st.columns(2)
-
-                # SAVE
-                if save.form_submit_button(
-                    "Save",
-                    use_container_width=True,
-                ):
-
-                    db.update_book(
-                        book["id"],
-                        status,
-                        book["pages"],
-                        book["pages_read"],
-                        selected_rating,
-                        notes,
+                # INITIALIZE RATING
+                if rating_key not in st.session_state:
+                    st.session_state[rating_key] = float(
+                        book["rating"] or 0
                     )
 
-                    st.toast("Book updated!")
-                    st.rerun()
+                # STAR RATING
+                selected_rating = st_star_rating(
+                    label="Your rating",
+                    maxValue=5,
+                    defaultValue=int(float(book["rating"] or 0)),
+                    key=widget_key,
+                    size=24,
+                )
 
-                # REMOVE
-                if remove.form_submit_button(
-                    "Remove",
-                    use_container_width=True,
-                ):
+                if selected_rating is not None:
+                    st.session_state[rating_key] = float(selected_rating)
 
-                    db.delete_book(book["id"])
+                # OTHER BOOK DETAILS
+                with st.form(f"book_edit_form_{book['id']}"):
 
-                    st.session_state.pop(rating_key, None)
-                    st.session_state.pop(widget_key, None)
+                    status = st.selectbox(
+                        "Shelf",
+                        db.STATUSES,
+                        index=db.STATUSES.index(book["status"]),
+                    )
 
-                    st.rerun()
+                    st.caption(
+                        f"Total pages: {book['pages'] or 'Unavailable'}"
+                    )
+
+                    notes = st.text_area(
+                        "Notes",
+                        value=book["notes"] or "",
+                    )
+
+                    save, remove = st.columns(2)
+
+                    # SAVE
+                    if save.form_submit_button(
+                        "Save",
+                        use_container_width=True,
+                    ):
+
+                        db.update_book(
+                            book["id"],
+                            status,
+                            book["pages"],
+                            book["pages_read"],
+                            st.session_state[rating_key],
+                            notes,
+                        )
+
+                        # CLOSE EDITOR IMMEDIATELY
+                        st.session_state[expander_key] = False
+
+                        st.toast("Book updated!")
+                        st.rerun()
+
+                    # REMOVE
+                    if remove.form_submit_button(
+                        "Remove",
+                        use_container_width=True,
+                    ):
+
+                        db.delete_book(book["id"])
+
+                        st.session_state.pop(rating_key, None)
+                        st.session_state.pop(widget_key, None)
+                        st.session_state.pop(expander_key, None)
+
+                        st.rerun()
