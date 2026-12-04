@@ -60,29 +60,144 @@ if "flash" in st.session_state:
 # 2. BOOKSHELF
 # -----------------------------------
 
+def open_shelf(status):
+    st.session_state["open_shelf"] = status
+
+
+def close_shelf():
+    st.session_state["open_shelf"] = None
+
+
+def progress_pct(book):
+    pages = book.get("pages") or 0
+    current = book.get("current_page") or 0  # check this key name in book_card.py
+    return min(100, int(current / pages * 100)) if pages else 0
+
+def shelf_stack(items):
+    """Overlapping cover thumbnails, like Goodreads."""
+    html = ""
+    for i, b in enumerate(items[:3]):
+        if b.get("cover_url"):
+            html += f'<img src="{b["cover_url"]}" style="--i:{i}">'
+        else:
+            html += f'<div class="stack-ph" style="--i:{i}">📖</div>'
+    if not html:
+        html = '<div class="stack-empty">＋</div>'
+    return f'<div class="stack">{html}</div>'
+
+
+def reading_card(book):
+    with st.container(border=True):
+        c1, c2 = st.columns([1, 3])
+
+        with c1:
+            cover(book["cover_url"])
+
+        with c2:
+            pct = progress_pct(book)
+            st.markdown(f"**{book['title']}**")
+            st.caption(book["author"] or "Unknown author")
+            st.markdown(
+                f'<div class="pbar"><div style="width:{pct}%"></div></div>'
+                f'<div class="meta">{pct}% complete</div>',
+                unsafe_allow_html=True,
+            )
+            st.button(
+                "Update progress",
+                key=f"upd_{book['olid']}",
+                on_click=open_shelf,
+                args=("Reading",),
+                use_container_width=True,
+            )
+
+def book_grid(items):
+    for i in range(0, len(items), 2):
+        cols = st.columns(2)
+        for col, book in zip(cols, items[i:i + 2]):
+            with col:
+                book_card(book)
+
+
 def shelf_tab():
     books = db.list_books()
+    current = st.session_state.get("open_shelf")
 
-    tabs = st.tabs([
-        f"{ICONS[s]} {s} ({sum(b['status'] == s for b in books)})"
-        for s in db.STATUSES
-    ])
+    # ---- A single shelf is open ----
+    if current:
+        st.button("← All shelves", key="back_btn", on_click=close_shelf)
+        st.subheader(f"{ICONS[current]} {current}")
 
-    for tab, status in zip(tabs, db.STATUSES):
-        with tab:
-            items = [b for b in books if b["status"] == status]
+        items = [b for b in books if b["status"] == current]
+        if not items:
+            empty = EMPTY[current]
+            if isinstance(empty, tuple):
+                empty = f"{empty[1]}. {empty[2]}"
+            st.info(empty)
+        else:
+            book_grid(items)
+        return
 
-            if not items:
-                st.info(EMPTY[status])
-                continue
+    # ---- Overview ----
+    query = st.text_input(
+        "Search your shelves",
+        placeholder="Search books on your shelves",
+        key="shelf_search",
+        label_visibility="collapsed",
+    ).strip().lower()
 
-            for i in range(0, len(items), 2):
-                cols = st.columns(2)
+    if query:
+        matches = [
+            b for b in books
+            if query in b["title"].lower()
+            or query in (b["author"] or "").lower()
+        ]
+        if matches:
+            st.caption(f"{len(matches)} on your shelves")
+            book_grid(matches)
+        else:
+            st.info("No books on your shelves match that.")
+        return
 
-                for col, book in zip(cols, items[i:i + 2]):
-                    with col:
-                        book_card(book)
+    reading = [b for b in books if b["status"] == "Reading"]
+    if reading:
+        st.markdown(
+            '<div class="section-label">Currently reading</div>',
+            unsafe_allow_html=True,
+        )
+        for i in range(0, len(reading), 2):
+            cols = st.columns(2)
+            for col, book in zip(cols, reading[i:i + 2]):
+                with col:
+                    reading_card(book)
 
+    st.markdown(
+        '<div class="section-label">Shelves</div>',
+        unsafe_allow_html=True,
+    )
+
+    for status in db.STATUSES:
+        items = [b for b in books if b["status"] == status]
+        c1, c2, c3 = st.columns([1.3, 3, 1.2], vertical_alignment="center")
+
+        with c1:
+            st.markdown(shelf_stack(items), unsafe_allow_html=True)
+
+        with c2:
+            n = len(items)
+            st.markdown(
+                f'<div class="shelf-name">{ICONS[status]} {status}</div>'
+                f'<div class="shelf-count">{n} book{"s" if n != 1 else ""}</div>',
+                unsafe_allow_html=True,
+            )
+
+        with c3:
+            st.button(
+                "Open",
+                key=f"open_{status}",
+                on_click=open_shelf,
+                args=(status,),
+                use_container_width=True,
+            )
 
 # -----------------------------------
 # 3. SEARCH

@@ -130,3 +130,73 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 .st-key-theme_btn {
     margin-top: 1rem;
 }
+
+.section-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 1.4rem 0 0.5rem;
+}
+
+.pbar {
+    height: 8px;
+    border-radius: 99px;
+    background: var(--track);
+    overflow: hidden;
+    margin: 0.4rem 0 0.2rem;
+}
+
+.pbar > div {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+}
+
+.stack {
+    position: relative;
+    width: 120px;
+    height: 105px;
+}
+
+.stack img,
+.stack-ph {
+    position: absolute;
+    left: calc(var(--i) * 22px);
+    top: 0;
+    width: 70px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.25);
+    z-index: calc(3 - var(--i));
+}
+
+.stack-ph {
+    display: grid;
+    place-items: center;
+    background: var(--track);
+    font-size: 24px;
+}
+
+.stack-empty {
+    display: grid;
+    place-items: center;
+    width: 70px;
+    height: 100px;
+    border: 2px dashed var(--muted);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 28px;
+}
+
+.shelf-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.shelf-count {
+    color: var(--muted);
+}

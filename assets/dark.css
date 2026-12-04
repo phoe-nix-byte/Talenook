@@ -104,3 +104,12 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
     background-color: #2a2621 !important;
     color: #efe8dc !important;
 }
+
+:root {
+    --track: #3a352e;
+    --card: #2a2621;
+    --muted: #a79f90;
+}
+
+.shelf-name { color: #f1e4d3 !important; }
+.section-label { color: #a79f90 !important; }
