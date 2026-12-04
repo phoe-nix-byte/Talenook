@@ -38,8 +38,11 @@ EMPTY = {
 
 
 def load_css():
-    css_path = BASE_DIR / "assets" / "styles.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = (BASE_DIR / "assets" / "styles.css").read_text(encoding="utf-8")
+
+    if st.session_state.get("dark_mode"):
+        css += (BASE_DIR / "assets" / "dark.css").read_text(encoding="utf-8")
+
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 
@@ -130,10 +133,16 @@ def search_tab():
 # 4. MAIN PAGE
 # -----------------------------------
 
-st.markdown(
-    '<div class="app-title">📚 My Bookshelf</div>',
-    unsafe_allow_html=True,
-)
+title_col, toggle_col = st.columns([5, 1])
+
+with title_col:
+    st.markdown(
+        '<div class="app-title">📚 My Bookshelf</div>',
+        unsafe_allow_html=True,
+    )
+
+with toggle_col:
+    st.toggle("🌙 ", key="dark_mode")
 
 st.markdown(
     '<div class="app-subtitle">Track what you want to read, '
