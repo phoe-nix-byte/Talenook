@@ -3,8 +3,7 @@ import streamlit as st
 
 from services import db
 from components.common import cover, stars
-from star_ratings import star_ratings
-
+from streamlit_star_rating import st_star_rating
 
 def book_card(book):
     """Display a book on the user's bookshelf."""
@@ -19,15 +18,21 @@ def book_card(book):
             st.markdown(f"**{book['title']}**")
             st.caption(book["author"] or "Unknown author")
 
+            # -----------------------------------
             # READING STATUS
+            # -----------------------------------
+
             if book["status"] == "Reading":
-                total_pages = book["pages"]
+
+                total_pages = book["pages"] or 0
+
                 current_page = (
                     min(book["pages_read"], total_pages)
                     if total_pages else 0
                 )
 
                 if total_pages > 0:
+
                     progress = round(
                         (current_page / total_pages) * 100
                     )
@@ -45,6 +50,7 @@ def book_card(book):
 
                     # UPDATE READING PROGRESS
                     with st.form(f"progress_{book['id']}"):
+
                         new_page = st.number_input(
                             "Currently on page",
                             min_value=0,
@@ -76,8 +82,12 @@ def book_card(book):
                         "Add the total page count to track your progress."
                     )
 
+            # -----------------------------------
             # FINISHED BOOK
+            # -----------------------------------
+
             elif book["status"] == "Read":
+
                 st.markdown(
                     stars(book["rating"]),
                     unsafe_allow_html=True,
@@ -86,12 +96,43 @@ def book_card(book):
                 if book["finished_on"]:
                     st.caption(f"Finished {book['finished_on']}")
 
+            # -----------------------------------
             # WANT TO READ
+            # -----------------------------------
+
             elif book["pages"]:
                 st.caption(f"{book['pages']} pages")
 
+        # -----------------------------------
         # EDIT BOOK DETAILS
+        # -----------------------------------
+
         with st.expander("Update / rate / notes"):
+
+            rating_key = f"rating_{book['id']}"
+            widget_key = f"rating_widget_{book['id']}"
+
+            # Initialize the saved rating
+            if rating_key not in st.session_state:
+                st.session_state[rating_key] = float(
+                    book["rating"] or 0
+                )
+
+            # STAR RATING (outside the form)
+            selected_rating = st_star_rating(
+                label="Your rating",
+                maxValue=5,
+                defaultValue=int(float(book["rating"] or 0)),
+                key=f"rating_widget_{book['id']}",
+                size=24,
+            )
+
+            if selected_rating is not None:
+                st.session_state[rating_key] = float(
+                    selected_rating
+                )
+
+            # OTHER BOOK DETAILS
             with st.form(f"edit_{book['id']}"):
 
                 status = st.selectbox(
@@ -100,10 +141,6 @@ def book_card(book):
                     index=db.STATUSES.index(book["status"]),
                 )
 
-                rating = star_ratings(
-                    "",
-                    numStars=5,
-                )
                 st.caption(
                     f"Total pages: {book['pages'] or 'Unavailable'}"
                 )
@@ -115,23 +152,33 @@ def book_card(book):
 
                 save, remove = st.columns(2)
 
+                # SAVE
                 if save.form_submit_button(
                     "Save",
                     use_container_width=True,
                 ):
+
                     db.update_book(
                         book["id"],
                         status,
                         book["pages"],
                         book["pages_read"],
-                        rating,
+                        selected_rating,
                         notes,
                     )
+
+                    st.toast("Book updated!")
                     st.rerun()
 
+                # REMOVE
                 if remove.form_submit_button(
                     "Remove",
                     use_container_width=True,
                 ):
+
                     db.delete_book(book["id"])
+
+                    st.session_state.pop(rating_key, None)
+                    st.session_state.pop(widget_key, None)
+
                     st.rerun()
