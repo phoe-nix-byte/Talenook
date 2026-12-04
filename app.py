@@ -49,6 +49,9 @@ def load_css():
 load_css()
 db.init_db()
 
+def toggle_theme():
+    st.session_state["dark_mode"] = not st.session_state.get("dark_mode", False)
+
 if "flash" in st.session_state:
     st.toast(st.session_state.pop("flash"))
 
@@ -133,16 +136,19 @@ def search_tab():
 # 4. MAIN PAGE
 # -----------------------------------
 
-title_col, toggle_col = st.columns([5, 1])
+is_dark = st.session_state.get("dark_mode", False)
 
-with title_col:
-    st.markdown(
-        '<div class="app-title">📚 My Bookshelf</div>',
-        unsafe_allow_html=True,
-    )
+st.button(
+    " ",
+    key="theme_btn",
+    icon=":material/light_mode:" if is_dark else ":material/dark_mode:",
+    on_click=toggle_theme,
+)
 
-with toggle_col:
-    st.toggle("🌙 ", key="dark_mode")
+st.markdown(
+    '<div class="app-title">📚 My Bookshelf</div>',
+    unsafe_allow_html=True,
+)
 
 st.markdown(
     '<div class="app-subtitle">Track what you want to read, '

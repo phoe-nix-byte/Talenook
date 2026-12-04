@@ -101,3 +101,28 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     background-color: #3E271B;
     color: white;
 }
+
+/* Theme toggle: a plain icon in the top-left */
+.st-key-theme_btn button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+    min-height: 2.6rem !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    line-height: 1 !important;
+    color: #4f3427 !important;
+}
+
+.st-key-theme_btn button:hover {
+    background: rgba(80, 50, 35, 0.1) !important;
+}
+
+.st-key-theme_btn button span,
+.st-key-theme_btn [data-testid="stIconMaterial"] {
+    font-size: 1.6rem !important;
+    line-height: 1 !important;
+    color: inherit !important;
+}

@@ -72,3 +72,34 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
 .empty-state { border-color: rgba(239, 232, 220, 0.25) !important; }
 .empty-title { color: #f1e4d3 !important; }
 .empty-hint { color: #a79f90 !important; }
+
+.st-key-theme_btn button {
+    background: transparent !important;
+    /* border: none !important;
+    box-shadow: none !important;
+    width: 2.6rem !important;
+    height: 2.6rem !important;
+    min-height: 2.6rem !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    line-height: 1 !important; */
+    color: #efe8dc !important;
+}
+
+.st-key-theme_btn button:hover {
+    background: rgba(239, 232, 220, 0.12) !important;
+}
+
+.st-key-theme_btn button,
+.st-key-theme_btn button span {
+    /* font-size: 1.6rem !important;
+    line-height: 1 !important; */
+    color: #efe8dc !important;
+}
+
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stAlert"] p {
+    background-color: #2a2621 !important;
+    color: #efe8dc !important;
+}
