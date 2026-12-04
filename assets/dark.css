@@ -1,0 +1,74 @@
+/* Dark theme overrides: loaded after styles.css when the toggle is on */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"] {
+    background: #1c1a17 !important;
+    color-scheme: dark;
+}
+
+.stApp, .stApp p, .stApp label, .stApp li,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4,
+[data-testid="stMarkdownContainer"] {
+    color: #efe8dc !important;
+}
+
+.app-title { color: #f1e4d3 !important; }
+.app-subtitle,
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] * { color: #a79f90 !important; }
+
+/* Cards (st.container(border=True)) */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-color: rgba(239, 232, 220, 0.18) !important;
+}
+
+/* Tabs */
+button[role="tab"] { color: #a79f90 !important; }
+button[role="tab"][aria-selected="true"] { color: #f1e4d3 !important; }
+[data-baseweb="tab-highlight"] { background-color: #d9a77c !important; }
+[data-baseweb="tab-border"] { background-color: rgba(239, 232, 220, 0.15) !important; }
+
+/* Inputs, number boxes, select boxes */
+[data-baseweb="input"], [data-baseweb="base-input"],
+[data-baseweb="select"] > div, [data-baseweb="textarea"],
+input, textarea {
+    background-color: #2a2621 !important;
+    color: #efe8dc !important;
+}
+[data-baseweb="popover"] ul, [role="listbox"] {
+    background-color: #2a2621 !important;
+}
+
+/* Buttons */
+.stButton > button, [data-testid^="stBaseButton"] {
+    background-color: #d9a77c !important;
+    color: #1c1a17 !important;
+    border: none !important;
+}
+.stButton > button:hover, [data-testid^="stBaseButton"]:hover {
+    background-color: #e8bd96 !important;
+}
+
+/* Black text on all buttons, including Update / rate / notes */
+.stButton > button,
+.stButton > button p,
+.stButton > button span,
+[data-testid^="stBaseButton"],
+[data-testid^="stBaseButton"] p,
+[data-testid^="stBaseButton"] span {
+    color: #1c1a17 !important;
+}
+
+/* Info / success boxes */
+[data-testid="stAlert"] {
+    background-color: #2a2621 !important;
+    color: #efe8dc !important;
+}
+
+hr { border-color: rgba(239, 232, 220, 0.15) !important; }
+
+/* Empty-state card from the last step */
+.empty-state { border-color: rgba(239, 232, 220, 0.25) !important; }
+.empty-title { color: #f1e4d3 !important; }
+.empty-hint { color: #a79f90 !important; }
