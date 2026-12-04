@@ -2,11 +2,13 @@
 from pathlib import Path
 
 import streamlit as st
+from streamlit_searchbox import st_searchbox
 
 from services import db
 from services.book_search import search_books
 from components.book_card import book_card
-from components.result_card import result_card
+# from components.result_card import result_card
+from components.result_card import book_preview
 from components.common import cover, stars
 
 
@@ -80,36 +82,49 @@ def shelf_tab():
 # 3. SEARCH
 # -----------------------------------
 
+def suggest_books(term: str):
+    """Called by the searchbox as the user types."""
+    term = term.strip()
+    if len(term) < 3:
+        return []
+
+    try:
+        results = search_books(term)
+    except Exception:
+        return []
+
+    # Remember results so we can look the full book up after selection
+    cache = st.session_state.setdefault("suggestions", {})
+    options = []
+    for b in results:
+        cache[b["olid"]] = b
+        label = b["title"]
+        if b["author"]:
+            label += f" — {b['author']}"
+        if b["year"]:
+            label += f" ({b['year']})"
+        options.append((label, b["olid"]))   # (what's shown, value returned)
+    return options
+
+
 def search_tab():
-    with st.form("search_form"):
-        query = st.text_input(
-            "Search by title or author",
-            placeholder="e.g. Piranesi",
-        )
-        go = st.form_submit_button(
-            "Search",
-            use_container_width=True,
-        )
-
-    if go and query.strip():
-        try:
-            st.session_state["results"] = search_books(query.strip())
-        except Exception as e:
-            st.error(f"Search failed: {e}")
-
-    results = st.session_state.get("results", [])
     owned = {b["olid"] for b in db.list_books()}
 
-    if go and query.strip() and not results:
-        st.info("No books found.")
+    selected_olid = st_searchbox(
+        suggest_books,
+        key="book_searchbox",
+        label="Search by title or author",
+        placeholder="Start typing a book title or author...",
+        debounce=300,            # ms to wait after typing stops
+        min_execution_time=300,
+    )
 
-    for i in range(0, len(results), 2):
-        cols = st.columns(2)
+    book = st.session_state.get("suggestions", {}).get(selected_olid)
 
-        for col, book in zip(cols, results[i:i + 2]):
-            with col:
-                result_card(book, book["olid"] in owned)
-
+    if book:
+        book_preview(book, book["olid"] in owned)
+    else:
+        st.caption("Type at least 3 characters, then pick a book from the dropdown.")
 
 # -----------------------------------
 # 4. MAIN PAGE
