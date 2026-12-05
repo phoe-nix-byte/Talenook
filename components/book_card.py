@@ -62,7 +62,7 @@ def book_card(book):
 
                         update = st.form_submit_button(
                             "Update progress",
-                            use_container_width=True,
+                            # use_container_width=True,
                         )
 
                         if update:

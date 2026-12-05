@@ -196,7 +196,7 @@ def shelf_tab():
                 key=f"open_{status}",
                 on_click=open_shelf,
                 args=(status,),
-                use_container_width=True,
+                # use_container_width=True,
             )
 
 # -----------------------------------
