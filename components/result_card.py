@@ -74,7 +74,8 @@ def book_preview(book, owned):
         st.divider()
 
         if owned:
-            st.success("This book is already on your bookshelf.")
+            # st.success("This book is already on your bookshelf.")
+            st.success("Success!")
 
         else:
             st.markdown("**Add this book to:**")

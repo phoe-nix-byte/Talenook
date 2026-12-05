@@ -4,15 +4,19 @@ from pathlib import Path
 import streamlit as st
 from streamlit_searchbox import st_searchbox
 
-from services import db
-from services.book_search import search_books
+from config import APP_NAME
+
+from components.splash import show_splash
+from components.dashboard import dashboard
 from components.book_card import book_card
-# from components.result_card import result_card
 from components.result_card import book_preview
 from components.common import cover, stars
-
-from services.recommend import taste_profile, recommend
 from components.rec_card import rec_card
+
+from services import db
+from services.book_search import search_books
+from services.recommend import taste_profile, recommend
+
 
 # -----------------------------------
 # 1. SETUP
@@ -49,6 +53,7 @@ def load_css():
 
 
 load_css()
+show_splash()
 db.init_db()
 
 def toggle_theme():
@@ -302,7 +307,7 @@ st.button(
 )
 
 st.markdown(
-    '<div class="app-title">📚 My Bookshelf</div>',
+    f'<div class="app-title">📚 {APP_NAME}</div>',
     unsafe_allow_html=True,
 )
 
@@ -312,10 +317,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_shelf, tab_search, tab_recs = st.tabs([
+tab_shelf, tab_search, tab_recs, tab_dash = st.tabs([
     "My Bookshelf",
     "🔎 Search books",
     "✨ For you",
+    "📊 Dashboard",
 ])
 
 with tab_shelf:
@@ -326,3 +332,6 @@ with tab_search:
 
 with tab_recs:
     recs_tab()
+
+with tab_dash:
+    dashboard(db.list_books())
