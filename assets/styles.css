@@ -93,7 +93,10 @@ div[data-testid="stFormSubmitButton"] > button {
     background-color: var(--primary);
     color: white;
     border: none;
-    border-radius: 9px;
+    border-radius: 8px;
+    min-height: 2rem;
+    padding: 0.2rem 0.9rem;
+    font-size: 0.875rem;
 }
 
 div.stButton > button:hover,

@@ -70,7 +70,7 @@ def close_shelf():
 
 def progress_pct(book):
     pages = book.get("pages") or 0
-    current = book.get("current_page") or 0  # check this key name in book_card.py
+    current = book.get("pages_read") or 0  # check this key name in book_card.py
     return min(100, int(current / pages * 100)) if pages else 0
 
 def shelf_stack(items):
@@ -107,7 +107,7 @@ def reading_card(book):
                 key=f"upd_{book['olid']}",
                 on_click=open_shelf,
                 args=("Reading",),
-                use_container_width=True,
+                # use_container_width=True,
             )
 
 def book_grid(items):

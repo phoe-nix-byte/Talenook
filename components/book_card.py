@@ -124,7 +124,7 @@ def book_card(book):
             key=f"toggle_editor_{book['id']}",
             on_click=toggle_editor,
             args=(expander_key,),
-            use_container_width=True,
+            # use_container_width=True,
         )
 
         if st.session_state[expander_key]:
