@@ -11,6 +11,8 @@ from components.book_card import book_card
 from components.result_card import book_preview
 from components.common import cover, stars
 
+from services.recommend import taste_profile, recommend
+from components.rec_card import rec_card
 
 # -----------------------------------
 # 1. SETUP
@@ -248,6 +250,45 @@ def search_tab():
         st.caption("Type at least 3 characters, then pick a book from the dropdown.")
 
 # -----------------------------------
+# 3b. RECOMMENDATIONS
+# -----------------------------------
+
+@st.cache_data(ttl=3600, show_spinner="Finding books you might like...")
+def cached_recommendations(profile):
+    return recommend(profile)
+
+
+def recs_tab():
+    books = db.list_books()
+    profile = taste_profile(books)
+
+    if not profile:
+        st.info(
+            "Rate a few books you've read (4★ or higher) "
+            "and picks for you will show up here."
+        )
+        return
+
+    owned = {b["olid"] for b in books}
+    recs = [
+        b for b in cached_recommendations(profile)
+        if b["olid"] not in owned
+    ][:12]
+
+    if not recs:
+        st.info("No new recommendations right now.")
+        st.button("Try again", on_click=cached_recommendations.clear)
+        return
+
+    st.caption("Picked from the subjects of books you've enjoyed.")
+
+    for i in range(0, len(recs), 2):
+        cols = st.columns(2)
+        for col, book in zip(cols, recs[i:i + 2]):
+            with col:
+                rec_card(book)
+
+# -----------------------------------
 # 4. MAIN PAGE
 # -----------------------------------
 
@@ -271,9 +312,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_shelf, tab_search = st.tabs([
+tab_shelf, tab_search, tab_recs = st.tabs([
     "My Bookshelf",
     "🔎 Search books",
+    "✨ For you",
 ])
 
 with tab_shelf:
@@ -281,3 +323,6 @@ with tab_shelf:
 
 with tab_search:
     search_tab()
+
+with tab_recs:
+    recs_tab()
