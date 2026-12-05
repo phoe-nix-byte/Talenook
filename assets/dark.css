@@ -1,5 +1,17 @@
-/* Dark theme overrides: loaded after styles.css when the toggle is on */
+/* =========================================================
+   My Bookshelf: dark theme overrides
+   Loaded after styles.css when dark mode is on.
+   ========================================================= */
 
+/* ---------- 1. Theme variables ---------- */
+:root {
+    --track: #3a352e;
+    --card: #2a2621;
+    --muted: #a79f90;
+}
+
+
+/* ---------- 2. Page & text ---------- */
 .stApp,
 [data-testid="stAppViewContainer"] {
     background: #1c1a17 !important;
@@ -17,43 +29,67 @@
 }
 
 .app-title { color: #f1e4d3 !important; }
+
 .app-subtitle,
 .stApp [data-testid="stCaptionContainer"],
-.stApp [data-testid="stCaptionContainer"] * { color: #a79f90 !important; }
+.stApp [data-testid="stCaptionContainer"] * {
+    color: #a79f90 !important;
+}
 
-/* Cards (st.container(border=True)) */
+hr { border-color: rgba(239, 232, 220, 0.15) !important; }
+
+
+/* ---------- 3. Cards, tabs, alerts ---------- */
 [data-testid="stVerticalBlockBorderWrapper"] {
     border-color: rgba(239, 232, 220, 0.18) !important;
 }
 
-/* Tabs */
 button[role="tab"] { color: #a79f90 !important; }
 button[role="tab"][aria-selected="true"] { color: #f1e4d3 !important; }
 [data-baseweb="tab-highlight"] { background-color: #d9a77c !important; }
 [data-baseweb="tab-border"] { background-color: rgba(239, 232, 220, 0.15) !important; }
 
-/* Inputs, number boxes, select boxes */
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stAlert"] p {
+    background-color: #2a2621 !important;
+    color: #efe8dc !important;
+}
+
+
+/* ---------- 4. Inputs ---------- */
 [data-baseweb="input"], [data-baseweb="base-input"],
 [data-baseweb="select"] > div, [data-baseweb="textarea"],
 input, textarea {
     background-color: #2a2621 !important;
     color: #efe8dc !important;
 }
-[data-baseweb="popover"] ul, [role="listbox"] {
+
+[data-baseweb="popover"] ul,
+[role="listbox"] {
     background-color: #2a2621 !important;
 }
 
-/* Buttons */
-.stButton > button, [data-testid^="stBaseButton"] {
+input::placeholder,
+textarea::placeholder {
+    color: #a79f90 !important;
+    opacity: 1;
+}
+
+
+/* ---------- 5. Buttons ---------- */
+.stButton > button,
+[data-testid^="stBaseButton"] {
     background-color: #d9a77c !important;
-    color: #1c1a17 !important;
     border: none !important;
 }
-.stButton > button:hover, [data-testid^="stBaseButton"]:hover {
+
+.stButton > button:hover,
+[data-testid^="stBaseButton"]:hover {
     background-color: #e8bd96 !important;
 }
 
-/* Black text on all buttons, including Update / rate / notes */
+/* Dark text on the tan buttons */
 .stButton > button,
 .stButton > button p,
 .stButton > button span,
@@ -63,29 +99,13 @@ input, textarea {
     color: #1c1a17 !important;
 }
 
-/* Info / success boxes */
-[data-testid="stAlert"] {
-    background-color: #2a2621 !important;
+/* Theme toggle: keep it a plain light icon (must stay below the rules above) */
+.st-key-theme_btn button {
+    background: transparent !important;
     color: #efe8dc !important;
 }
 
-hr { border-color: rgba(239, 232, 220, 0.15) !important; }
-
-/* Empty-state card from the last step */
-.empty-state { border-color: rgba(239, 232, 220, 0.25) !important; }
-.empty-title { color: #f1e4d3 !important; }
-.empty-hint { color: #a79f90 !important; }
-
-.st-key-theme_btn button {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    width: 2.6rem !important;
-    height: 2.6rem !important;
-    min-height: 2.6rem !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    line-height: 1 !important;
+.st-key-theme_btn button span {
     color: #efe8dc !important;
 }
 
@@ -93,23 +113,11 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
     background: rgba(239, 232, 220, 0.12) !important;
 }
 
-.st-key-theme_btn button,
-.st-key-theme_btn button span {
-    color: #efe8dc !important;
-}
 
-[data-testid="stAlert"],
-[data-testid="stAlert"] > div,
-[data-testid="stAlert"] p {
-    background-color: #2a2621 !important;
-    color: #efe8dc !important;
-}
-
-:root {
-    --track: #3a352e;
-    --card: #2a2621;
-    --muted: #a79f90;
-}
-
-.shelf-name { color: #f1e4d3 !important; }
+/* ---------- 6. Home: labels & shelf rows ---------- */
 .section-label { color: #a79f90 !important; }
+.shelf-name { color: #f1e4d3 !important; }
+
+[class*="st-key-shelfrow_"]:hover {
+    background: rgba(239, 232, 220, 0.07);
+}

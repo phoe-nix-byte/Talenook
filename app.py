@@ -177,26 +177,26 @@ def shelf_tab():
 
     for status in db.STATUSES:
         items = [b for b in books if b["status"] == status]
-        c1, c2, c3 = st.columns([1.3, 3, 1.2], vertical_alignment="center")
+        n = len(items)
+        slug = status.lower().replace(" ", "_")
 
-        with c1:
-            st.markdown(shelf_stack(items), unsafe_allow_html=True)
-
-        with c2:
-            n = len(items)
+        with st.container(key=f"shelfrow_{slug}"):
             st.markdown(
+                '<div class="shelf-row">'
+                f"{shelf_stack(items)}"
+                '<div class="shelf-info">'
                 f'<div class="shelf-name">{ICONS[status]} {status}</div>'
-                f'<div class="shelf-count">{n} book{"s" if n != 1 else ""}</div>',
+                f'<div class="shelf-count">{n} book{"s" if n != 1 else ""}</div>'
+                "</div>"
+                '<div class="shelf-chev">›</div>'
+                "</div>",
                 unsafe_allow_html=True,
             )
-
-        with c3:
             st.button(
-                "Open",
-                key=f"open_{status}",
+                " ",
+                key=f"open_{slug}",
                 on_click=open_shelf,
                 args=(status,),
-                # use_container_width=True,
             )
 
 # -----------------------------------
