@@ -8,6 +8,8 @@
     --track: #3a352e;
     --card: #2a2621;
     --muted: #a79f90;
+    --bg: #1c1a17;
+    --ink: #efe8dc;
 }
 
 
@@ -121,3 +123,6 @@ textarea::placeholder {
 [class*="st-key-shelfrow_"]:hover {
     background: rgba(239, 232, 220, 0.07);
 }
+
+/* Splash title */
+.splash-title { color: #f1e4d3 !important; }
