@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from PIL import Image
 
 import streamlit as st
 from streamlit_searchbox import st_searchbox
@@ -22,13 +23,13 @@ from services.recommend import taste_profile, recommend
 # 1. SETUP
 # -----------------------------------
 
+BASE_DIR = Path(__file__).parent
+
 st.set_page_config(
-    page_title="My Bookshelf",
-    page_icon="📚",
+    page_title=APP_NAME,
+    page_icon=Image.open(BASE_DIR / "assets" / "booknest-icon.png"),
     layout="wide",
 )
-
-BASE_DIR = Path(__file__).parent
 
 ICONS = {
     "Want to read": "🔖",
