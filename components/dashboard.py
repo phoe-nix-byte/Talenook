@@ -25,6 +25,8 @@ def _stat_cards(s):
         (f'{s["pages"]:,}', "Pages read"),
         (avg, "Avg rating"),
         (s["reading"], "Reading now"),
+        (s["streak"], "Day streak"),
+        (s["pages_per_day"], "Pages / day (30d)"),
     ]
     cards = "".join(
         f'<div class="stat-card"><div class="stat-value">{v}</div>'
@@ -34,7 +36,19 @@ def _stat_cards(s):
     return f'<div class="stat-grid">{cards}</div>'
 
 
-def _heatmap(by_day):
+def _level(pages):
+    if pages <= 0:
+        return 0
+    if pages < 20:
+        return 1
+    if pages < 50:
+        return 2
+    if pages < 100:
+        return 3
+    return 4
+
+
+def _heatmap(daily):
     today = date.today()
     start = today - timedelta(days=364)
     start -= timedelta(days=(start.weekday() + 1) % 7)   # back up to a Sunday
@@ -43,9 +57,9 @@ def _heatmap(by_day):
     cells = []
     for i in range(total):
         d = start + timedelta(days=i)
-        n = by_day.get(d, 0)
-        tip = f"{n} book{'s' if n != 1 else ''} finished on {d:%b} {d.day}, {d.year}"
-        cells.append(f'<div class="hm l{min(n, 4)}" title="{tip}"></div>')
+        n = daily.get(d, 0)
+        tip = f"{n} page{'s' if n != 1 else ''} read on {d:%b} {d.day}, {d.year}"
+        cells.append(f'<div class="hm l{_level(n)}" title="{tip}"></div>')
 
     months, prev = [], None
     for w in range((total + 6) // 7):
@@ -90,21 +104,22 @@ def _hbars(rows):
     )
 
 
-def dashboard(books):
+def dashboard(books, pages_by_day):
     if not books:
         st.info("Add and finish a few books and your reading stats will show up here.")
         return
 
-    s = compute_stats(books)
+    s = compute_stats(books, pages_by_day)
     st.markdown(_stat_cards(s), unsafe_allow_html=True)
 
-    total = sum(s["by_day"].values())
+    today = date.today()
+    year_pages = sum(v for d, v in s["daily"].items() if 0 <= (today - d).days < 365)
     note = (
-        f"{total} book{'s' if total != 1 else ''} finished in the last year"
-        if total else "Books you finish get a square on the day they were finished."
+        f"{year_pages:,} pages in the last year"
+        if year_pages else "Update your progress on a book and today gets its first square."
     )
     st.markdown(
-        _panel("Reading activity", _heatmap(s["by_day"]), note),
+        _panel("Reading activity", _heatmap(s["daily"]), note),
         unsafe_allow_html=True,
     )
 

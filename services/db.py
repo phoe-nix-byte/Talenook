@@ -57,7 +57,26 @@ def init_db():
                 started_on  TEXT,
                 finished_on TEXT
             );
+
+            -- One row per progress change: feeds the dashboard heatmap
+            CREATE TABLE IF NOT EXISTS reading_log (
+                id       INTEGER PRIMARY KEY AUTOINCREMENT,
+                shelf_id INTEGER NOT NULL,
+                day      TEXT NOT NULL,
+                pages    INTEGER NOT NULL
+            );
         """)
+
+        # One-time: give books that already have progress a starting entry
+        if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+            conn.execute("""
+                INSERT INTO reading_log (shelf_id, day, pages)
+                SELECT id, COALESCE(finished_on, started_on, added_on), pages_read
+                FROM shelf
+                WHERE pages_read > 0
+            """)
+            conn.execute("PRAGMA user_version = 1")
+        conn.commit()
 
 
 # ---------- Catalog ----------
@@ -154,6 +173,7 @@ def add_book(book, status):
 def update_book(shelf_id, status, pages, pages_read, rating, notes):
     row = get_book(shelf_id)
     today = date.today().isoformat()
+    old_pages_read = row["pages_read"] or 0
 
     if status == "Read" and pages:
         pages_read = pages
@@ -169,6 +189,29 @@ def update_book(shelf_id, status, pages, pages_read, rating, notes):
         (status, pages, pages_read, rating, notes, started, finished, shelf_id),
     )
 
+    log_reading(shelf_id, (pages_read or 0) - old_pages_read)
+
 
 def delete_book(shelf_id):
+    _run("DELETE FROM reading_log WHERE shelf_id = ?", (shelf_id,))
     _run("DELETE FROM shelf WHERE id = ?", (shelf_id,))
+
+
+# ---------- Reading log ----------
+
+def log_reading(shelf_id, delta):
+    """Record pages read today (negative if the page number was corrected down)."""
+    if delta:
+        _run(
+            "INSERT INTO reading_log (shelf_id, day, pages) VALUES (?, ?, ?)",
+            (shelf_id, date.today().isoformat(), delta),
+        )
+
+
+def reading_by_day():
+    """{'2026-12-05': 42, ...}: pages read per day."""
+    rows = _run(
+        "SELECT day, SUM(pages) AS pages FROM reading_log GROUP BY day",
+        fetch=True,
+    )
+    return {r["day"]: max(r["pages"], 0) for r in rows}

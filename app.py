@@ -334,4 +334,4 @@ with tab_recs:
     recs_tab()
 
 with tab_dash:
-    dashboard(db.list_books())
+    dashboard(db.list_books(), db.reading_by_day())

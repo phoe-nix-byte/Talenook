@@ -33,26 +33,34 @@ QUOTES = [
     ("Books are the treasured wealth of the world and the fit inheritance of generations and nations.", "Henry David Thoreau"),
 ]
 
+def _recently_seen():
+    """True if the splash already played in the last 30 minutes."""
+    try:
+        return time.time() - float(st.query_params.get("seen", 0)) < 1800
+    except ValueError:
+        return False
+
+
 def show_splash(seconds=2.8):
-    """Full-screen welcome with a random quote, once per session."""
-    if st.session_state.get("splash_shown"):
+    """Full-screen welcome with a random quote, only when the app is first opened."""
+    if st.session_state.get("splash_done") or _recently_seen():
+        st.session_state["splash_done"] = True
         return
 
     quote, author = random.choice(QUOTES)
     slot = st.empty()
-
     slot.markdown(
-        '<div class="splash-screen">'
-        f'<div class="splash-quote">“{html.escape(quote)}”</div>'
-        f'<div class="splash-author">— {html.escape(author)}</div>'
-        '<div class="splash-rule"></div>'
+        '<div class="splash">'
         f'<div class="splash-title">📚 {html.escape(APP_NAME)}</div>'
         f'<div class="splash-tag">{html.escape(TAGLINE)}</div>'
         f'<div class="splash-tag">{html.escape(SUBTAGLINE)}</div>'
+        '<div class="splash-rule"></div>'
+        f'<div class="splash-quote">“{html.escape(quote)}”</div>'
+        f'<div class="splash-author">— {html.escape(author)}</div>'
         "</div>",
         unsafe_allow_html=True,
     )
-
     time.sleep(seconds)
     slot.empty()
     st.session_state["splash_done"] = True
+    st.query_params["seen"] = str(int(time.time()))

@@ -221,3 +221,200 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     opacity: 0;
     cursor: pointer;
 }
+
+/* ---------- 7. Splash screen ---------- */
+.splash {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 2rem;
+    text-align: center;
+    background: var(--bg);
+    animation: splash-in 0.8s ease both;
+}
+
+@keyframes splash-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.splash-quote {
+    max-width: 640px;
+    font-size: 1.2rem;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.splash-author { color: var(--muted); margin-top: 0.5rem; font-size: 0.9rem; }
+
+.splash-rule {
+    width: 60px;
+    height: 2px;
+    background: var(--accent);
+    margin: 1.5rem 0;
+}
+
+.splash-title { font-size: 2.6rem; font-weight: 800; color: var(--primary); }
+.splash-tag { color: var(--muted); }
+
+
+/* ---------- 8. Dashboard: cards & panels ---------- */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 700px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.stat-card,
+.panel {
+    background: var(--card);
+    border: 1px solid var(--track);
+    border-radius: 14px;
+}
+
+.stat-card { padding: 16px 18px; }
+.panel { padding: 16px 18px; margin-bottom: 16px; }
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--ink);
+}
+
+.stat-label,
+.panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.stat-label { margin-top: 4px; }
+.panel-title { margin-bottom: 12px; }
+.panel-note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+
+/* ---------- 9. Dashboard: charts & heatmap ---------- */
+.vbars { display: flex; align-items: flex-end; gap: 8px; height: 150px; }
+
+.vbar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.vbar-num { font-size: 12px; color: var(--muted); height: 16px; }
+
+.vbar-fill {
+    width: 100%;
+    max-width: 28px;
+    background: var(--accent);
+    border-radius: 6px 6px 0 0;
+}
+
+.vbar-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.hbar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+
+.hbar-label {
+    width: 110px;
+    font-size: 13px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hbar-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 99px;
+    background: var(--track);
+    overflow: hidden;
+}
+
+.hbar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+.hbar-num { width: 24px; text-align: right; font-size: 13px; color: var(--muted); }
+
+/* GitHub-style heatmap */
+.heat-scroll { overflow-x: auto; padding-bottom: 6px; }
+
+.heat-months {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 12px;
+    gap: 3px;
+    width: max-content;
+    height: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.heatmap {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 12px);
+    grid-auto-columns: 12px;
+    gap: 3px;
+    width: max-content;
+}
+
+.hm { width: 12px; height: 12px; border-radius: 3px; background: var(--track); }
+.hm.l1 { background: rgba(201, 130, 43, 0.35); }
+.hm.l2 { background: rgba(201, 130, 43, 0.6); }
+.hm.l3 { background: rgba(201, 130, 43, 0.8); }
+.hm.l4 { background: var(--accent); }
+
+.heat-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ---------- 10. Loading spinner (shown while the app is working) ---------- */
+.stApp[data-test-script-state="running"]::after {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border: 3px solid var(--track);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    z-index: 9999;
+    pointer-events: none;
+    animation: spin 0.8s linear infinite, spinner-in 0.2s ease 0.4s both;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes spinner-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* [data-testid="stStatusWidget"] { display: none; } */
