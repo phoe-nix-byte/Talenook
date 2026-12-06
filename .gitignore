@@ -229,6 +229,7 @@ __pycache__/
 
 # Streamlit data
 streamlit_app/data/*.db
+DATA.md
 
 # macOS
 .DS_Store

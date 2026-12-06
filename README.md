@@ -1,59 +1,142 @@
-# Booknest
+# 📚 Booknest
 
-Catalog has 3433 books in total; more to be added.
-Rough Estimate:
-fantasy              page 1: +100 new
-fantasy              page 2: +100 new
-fantasy              page 3: +100 new
-science fiction      page 1: +40 new
-science fiction      page 2: +65 new
-science fiction      page 3: +100 new
-romance              page 1: +77 new
-romance              page 2: +74 new
-romance              page 3: +72 new
-mystery              page 1: +57 new
-mystery              page 2: +83 new
-mystery              page 3: +89 new
-thriller             page 1: +20 new
-thriller             page 2: +35 new
-historical fiction   page 1: +48 new
-historical fiction   page 2: +94 new
-historical fiction   page 3: +100 new
-horror               page 1: +14 new
-horror               page 2: +41 new
-young adult          page 1: +18 new
-young adult          page 2: +23 new
-young adult          page 3: +63 new
-classics             page 2: +42 new
-classics             page 3: +52 new
-literary fiction     page 1: +51 new
-literary fiction     page 2: +100 new
-literary fiction     page 3: +100 new
-biography            page 1: +64 new
-biography            page 2: +87 new
-biography            page 3: +96 new
-memoir               page 1: +42 new
-memoir               page 2: +100 new
-memoir               page 3: +100 new
-history              page 1: +24 new
-history              page 2: +18 new
-history              page 3: +29 new
-science              page 1: +15 new
-science              page 2: +20 new
-science              page 3: +24 new
-psychology           page 1: +44 new
-psychology           page 3: +48 new
-self help            page 1: +54 new
-self help            page 2: +91 new
-self help            page 3: +98 new
-business             page 1: +37 new
-business             page 2: +86 new
-business             page 3: +89 new
-philosophy           page 1: +6 new
-philosophy           page 3: +92 new
-poetry               page 1: +37 new
-poetry               page 2: +91 new
-poetry               page 3: +94 new
-graphic novels       page 1: +29 new
-graphic novels       page 2: +67 new
-graphic novels       page 3: +93 new
+**Your reading journey, at your own pace. No pressure. Just stories.**
+
+Booknest is a personal book-tracking application designed to help readers organize their bookshelves, keep track of their reading progress, discover new books, and explore their reading habits.
+
+Rather than focusing on reading goals or productivity, Booknest provides a comfortable space for readers to enjoy their own reading journeys.
+
+## ✨ Features
+
+### 📖 Personal Bookshelf
+- Search for books by title or author.
+- Add books to your personal bookshelf.
+- Organize books by reading status:
+  - Want to Read
+  - Currently Reading
+  - Read
+- Track reading progress by page number.
+- Rate books and add personal notes.
+- Update or remove books from your collection.
+
+### 🔍 Book Discovery
+- Search for books using the Open Library API.
+- Browse book information, including titles, authors, publication years, and cover images.
+- Discover books to add to your personal collection.
+
+### 📊 Reading Insights *(Planned)*
+- View reading statistics and activity.
+- Explore completed books and pages read.
+- Discover favorite authors and genres.
+- Visualize reading patterns through interactive charts.
+
+### 📅 Reading Activity *(Planned)*
+- View daily reading activity through a GitHub-style contribution calendar.
+- Track reading history over time.
+- See reading patterns without the pressure of daily goals or streaks.
+
+### 💡 Personalized Recommendations *(Planned)*
+- Discover books based on reading history and personal ratings.
+- Explore recommendations based on favorite authors, genres, and subjects.
+- Receive personalized suggestions with explanations.
+
+## 🛠️ Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Application development |
+| Streamlit | Interactive web application |
+| SQLite | Local database management |
+| Open Library API | Book search and metadata retrieval |
+| Pandas | Data processing and analysis |
+| Plotly | Interactive data visualizations *(planned)* |
+
+## 📁 Project Structure
+
+```text
+Booknest/
+│
+├── app.py
+│
+├── components/
+│   ├── __init__.py
+│   ├── book_card.py
+│   ├── result_card.py
+│   └── common.py
+│
+├── services/
+│   ├── db.py
+│   └── book_search.py
+│
+├── assets/
+│   └── styles.css
+│
+└── README.md
+```
+
+## 🚀 Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd Booknest
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+macOS / Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install streamlit requests pandas
+```
+
+Install any additional dependencies used by the project as needed.
+
+### 4. Run the application
+
+```bash
+streamlit run app.py
+```
+
+The application will open in your browser.
+
+## 📚 Data Source
+
+Booknest uses the [Open Library API](https://openlibrary.org/developers/api) to retrieve book information and cover images.
+
+Book data and user bookshelf information are managed locally using SQLite.
+
+## 🌱 Future Development
+
+Booknest is an ongoing project. Planned improvements include:
+
+- Reading statistics dashboard.
+- Reading activity calendar.
+- Personalized book recommendations.
+- Expanded book metadata and discovery.
+- Data import and export.
+
+## 💭 Our Philosophy
+
+Reading should be enjoyable, personal, and free from pressure.
+
+Booknest isn't here to tell you how many books to read or how quickly to finish them. It's here to help you keep track of the stories you've enjoyed, discover the ones waiting for you, and understand your own reading habits.
+
+**Your reading journey, at your own pace. No pressure. Just stories.**
