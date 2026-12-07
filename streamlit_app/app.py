@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from PIL import Image
+import base64
 
 import streamlit as st
 from streamlit_searchbox import st_searchbox
@@ -296,6 +297,11 @@ def recs_tab():
             with col:
                 rec_card(book)
 
+@st.cache_data
+def icon_uri(filename):
+    data = base64.b64encode((BASE_DIR / "assets" / filename).read_bytes()).decode()
+    return f"data:image/png;base64,{data}"
+
 # -----------------------------------
 # 4. MAIN PAGE
 # -----------------------------------
@@ -310,7 +316,10 @@ st.button(
 )
 
 st.markdown(
-    f'<div class="app-title">📚 {APP_NAME}</div>',
+    f'<div class="app-title">'
+    f'<img class="app-logo" src="{icon_uri("IconOnly_Transparent_NoBuffer.png")}" alt="" '
+    f'style="height:1em; width:auto;">'
+    f"{APP_NAME}</div>",
     unsafe_allow_html=True,
 )
 

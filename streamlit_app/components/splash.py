@@ -12,9 +12,10 @@ from config import APP_NAME, TAGLINE, SUBTAGLINE
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 def _logo_uri():
-    name = "booknest-icon-dark.svg" if st.session_state.get("dark_mode") else "booknest-icon.svg"
-    data = base64.b64encode((ASSETS / name).read_bytes()).decode()
-    return f"data:image/svg+xml;base64,{data}"
+    data = base64.b64encode(
+        (ASSETS / "FullLogo_Transparent_NoBuffer.png").read_bytes()
+    ).decode()
+    return f"data:image/png;base64,{data}"
 
 QUOTES = [
     ("The only thing that you absolutely have to know, is the location of the library.", "Albert Einstein"),

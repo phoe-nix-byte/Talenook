@@ -25,10 +25,18 @@
 }
 
 .app-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     color: var(--primary);
     font-size: 38px;
     font-weight: 800;
     margin-bottom: 4px;
+}
+
+.app-logo {
+    height: 1em;
+    width: auto;
 }
 
 .app-subtitle {
@@ -245,7 +253,7 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 
 .splash-quote {
     max-width: 640px;
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-style: italic;
     line-height: 1.5;
     color: var(--ink);
@@ -261,7 +269,7 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 }
 
 .splash-logo {
-    width: min(360px, 80vw);
+    width: min(280px, 80vw);
     height: auto;
     margin-bottom: 0.75rem;
 }
