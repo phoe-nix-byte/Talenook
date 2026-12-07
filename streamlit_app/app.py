@@ -29,7 +29,7 @@ BASE_DIR = Path(__file__).parent
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon=Image.open(BASE_DIR / "assets" / "FullLogo_Transparent_NoBuffer.png"),
+    page_icon=Image.open(BASE_DIR / "assets" / "iconOnly_transparent.png"),
     layout="wide",
 )
 

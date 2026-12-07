@@ -13,7 +13,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 def _logo_uri():
     data = base64.b64encode(
-        (ASSETS / "FullLogo_Transparent_NoBuffer.png").read_bytes()
+        (ASSETS / "fullLogo_transparent.png").read_bytes()
     ).decode()
     return f"data:image/png;base64,{data}"
 
