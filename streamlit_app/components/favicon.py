@@ -6,7 +6,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
 
-ICON = Path(__file__).resolve().parent.parent / "assets" / "booknest-icon-2.png"
+ICON = Path(__file__).resolve().parent.parent / "assets" / "FullLogo_Transparent_NoBuffer"
 
 def set_favicon():
     """Force the tab icon."""

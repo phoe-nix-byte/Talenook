@@ -28,7 +28,7 @@ BASE_DIR = Path(__file__).parent
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon=Image.open(BASE_DIR / "assets" / "booknest-icon-2.png"),
+    page_icon=Image.open(BASE_DIR / "assets" / "FullLogo_Transparent_NoBuffer.png"),
     layout="wide",
 )
 
