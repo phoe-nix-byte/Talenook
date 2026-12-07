@@ -260,7 +260,11 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     margin: 1.5rem 0;
 }
 
-.splash-title { font-size: 2.6rem; font-weight: 800; color: var(--primary); }
+.splash-logo {
+    width: min(360px, 80vw);
+    height: auto;
+    margin-bottom: 0.75rem;
+}
 .splash-tag { color: var(--muted); }
 
 
@@ -390,31 +394,3 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     font-size: 12px;
     color: var(--muted);
 }
-
-/* ---------- 10. Loading spinner (shown while the app is working) ---------- */
-.stApp[data-test-script-state="running"]::after {
-    content: "";
-    position: fixed;
-    top: 1rem;
-    left: 1.2rem;
-    width: 18px;
-    height: 18px;
-    /* margin: -18px 0 0 -18px; */
-    border: 2px solid var(--track);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    z-index: 9999;
-    pointer-events: none;
-    animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-@keyframes spinner-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
-/* [data-testid="stStatusWidget"] { display: none; } */

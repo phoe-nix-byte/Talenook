@@ -1,3 +1,6 @@
+import base64
+from pathlib import Path
+
 import html
 import random
 import time
@@ -5,6 +8,13 @@ import time
 import streamlit as st
 
 from config import APP_NAME, TAGLINE, SUBTAGLINE
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+def _logo_uri():
+    name = "booknest-icon-dark.svg" if st.session_state.get("dark_mode") else "booknest-icon.svg"
+    data = base64.b64encode((ASSETS / name).read_bytes()).decode()
+    return f"data:image/svg+xml;base64,{data}"
 
 QUOTES = [
     ("The only thing that you absolutely have to know, is the location of the library.", "Albert Einstein"),
@@ -51,7 +61,7 @@ def show_splash(seconds=2.8):
     slot = st.empty()
     slot.markdown(
         '<div class="splash">'
-        f'<div class="splash-title">📚 {html.escape(APP_NAME)}</div>'
+        f'<img class="splash-logo" src="{_logo_uri()}" alt="{html.escape(APP_NAME)}">'
         f'<div class="splash-tag">{html.escape(TAGLINE)}</div>'
         f'<div class="splash-tag">{html.escape(SUBTAGLINE)}</div>'
         '<div class="splash-rule"></div>'

@@ -123,6 +123,3 @@ textarea::placeholder {
 [class*="st-key-shelfrow_"]:hover {
     background: rgba(239, 232, 220, 0.07);
 }
-
-/* Splash title */
-.splash-title { color: #f1e4d3 !important; }

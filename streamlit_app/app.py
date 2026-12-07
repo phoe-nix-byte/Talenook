@@ -13,6 +13,7 @@ from components.book_card import book_card
 from components.result_card import book_preview
 from components.common import cover, stars
 from components.rec_card import rec_card
+from components.favicon import set_favicon
 
 from services import db
 from services.book_search import search_books
@@ -27,7 +28,7 @@ BASE_DIR = Path(__file__).parent
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon=Image.open(BASE_DIR / "assets" / "booknest-icon.png"),
+    page_icon=Image.open(BASE_DIR / "assets" / "booknest-icon-2.png"),
     layout="wide",
 )
 
@@ -54,6 +55,7 @@ def load_css():
 
 
 load_css()
+set_favicon()
 show_splash()
 db.init_db()
 
@@ -319,7 +321,7 @@ st.markdown(
 )
 
 tab_shelf, tab_search, tab_recs, tab_dash = st.tabs([
-    "My Bookshelf",
+    "📚My Bookshelf",
     "🔎 Search books",
     "✨ For you",
     "📊 Dashboard",
