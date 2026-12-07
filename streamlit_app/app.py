@@ -317,7 +317,7 @@ st.button(
 
 st.markdown(
     f'<div class="app-title">'
-    f'<img class="app-logo" src="{icon_uri("IconOnly_Transparent_NoBuffer.png")}" alt="" '
+    f'<img class="app-logo" src="{icon_uri("iconOnly_Transparent.png")}" alt="" '
     f'style="height:1em; width:auto;">'
     f"{APP_NAME}</div>",
     unsafe_allow_html=True,
