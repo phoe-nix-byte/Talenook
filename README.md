@@ -2,7 +2,7 @@
 
 **Your reading journey, at your own pace. No pressure. Just stories.**
 
-Booknest is a personal book-tracking application designed to help readers organize their bookshelves, keep track of their reading progress, discover new books, and explore their reading habits.
+Booknest is a personal book-tracking application designed to help readers organize their bookshelves, keep track of their reading progress, discover new books, and explore their reading habits. This repository contains a Streamlit app and a Flutter client with the same core features.
 
 Rather than focusing on reading goals or productivity, Booknest provides a comfortable space for readers to enjoy their own reading journeys.
 
@@ -24,18 +24,18 @@ Rather than focusing on reading goals or productivity, Booknest provides a comfo
 - Browse book information, including titles, authors, publication years, and cover images.
 - Discover books to add to your personal collection.
 
-### 📊 Reading Insights *(Planned)*
+### 📊 Reading Insights
 - View reading statistics and activity.
 - Explore completed books and pages read.
 - Discover favorite authors and genres.
 - Visualize reading patterns through interactive charts.
 
-### 📅 Reading Activity *(Planned)*
+### 📅 Reading Activity
 - View daily reading activity through a GitHub-style contribution calendar.
 - Track reading history over time.
 - See reading patterns without the pressure of daily goals or streaks.
 
-### 💡 Personalized Recommendations *(Planned)*
+### 💡 Personalized Recommendations
 - Discover books based on reading history and personal ratings.
 - Explore recommendations based on favorite authors, genres, and subjects.
 - Receive personalized suggestions with explanations.
@@ -44,34 +44,18 @@ Rather than focusing on reading goals or productivity, Booknest provides a comfo
 
 | Technology | Purpose |
 |---|---|
-| Python | Application development |
-| Streamlit | Interactive web application |
-| SQLite | Local database management |
+| Python / Streamlit | Original interactive web application |
+| Dart / Flutter | Cross-platform client |
+| SQLite | Local storage for Streamlit |
+| Supabase | Account-based bookshelf and reading-log storage for Flutter |
 | Open Library API | Book search and metadata retrieval |
-| Pandas | Data processing and analysis |
-| Plotly | Interactive data visualizations *(planned)* |
 
 ## 📁 Project Structure
 
 ```text
 Booknest/
-│
-├── app.py
-│
-├── components/
-│   ├── __init__.py
-│   ├── book_card.py
-│   ├── result_card.py
-│   └── common.py
-│
-├── services/
-│   ├── db.py
-│   └── book_search.py
-│
-├── assets/
-│   └── styles.css
-│
-└── README.md
+├── streamlit_app/   # Python / Streamlit application
+└── flutter_app/     # Flutter client; setup instructions in its README
 ```
 
 ## 🚀 Getting Started
@@ -101,13 +85,12 @@ Windows:
 .venv\Scripts\activate
 ```
 
-### 3. Install dependencies
+### 3. Install Streamlit dependencies
 
 ```bash
-pip install streamlit requests pandas
+cd streamlit_app
+pip install -r requirements.txt
 ```
-
-Install any additional dependencies used by the project as needed.
 
 ### 4. Run the application
 
@@ -117,11 +100,15 @@ streamlit run app.py
 
 The application will open in your browser.
 
+To run the Flutter client, follow [flutter_app/README.md](flutter_app/README.md).
+
 ## 📚 Data Source
 
 Booknest uses the [Open Library API](https://openlibrary.org/developers/api) to retrieve book information and cover images.
 
-Book data and user bookshelf information are managed locally using SQLite.
+The Streamlit app stores bookshelf data locally in SQLite. The Flutter client
+stores each signed-in user's shelf and reading activity in Supabase; see its
+README for setup and the existing SQLite database is not imported automatically.
 
 ## 🌱 Future Development
 
