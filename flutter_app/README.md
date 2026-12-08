@@ -1,17 +1,30 @@
-# booknest
+# Booknest Flutter app
 
-A new Flutter project.
+The Flutter app ports the Streamlit bookshelf, Open Library search, personalized
+recommendations, and reading dashboard to Flutter. Shelf data and reading logs
+are stored in Supabase; book search and recommendations use the Open Library
+API.
 
-## Getting Started
+## Set up Supabase
 
-This project is a starting point for a Flutter application.
+1. Create a Supabase project and enable email/password authentication.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
+3. Configure the project URL and publishable key at run time. Do not put a
+   service-role key in the app.
 
-A few resources to get you started if this is your first Flutter project:
+From the repository root, run:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+cd flutter_app
+flutter pub get
+flutter run \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For web, use the same defines with `flutter run -d chrome` or `flutter build
+web`. Email confirmation requirements follow the Supabase project's Auth
+settings.
+
+The existing Streamlit SQLite database is not imported automatically. The
+Flutter app starts with the Supabase bookshelf for the signed-in account.
