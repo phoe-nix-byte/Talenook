@@ -1,28 +1,30 @@
-name: CI
+name: CI                        # label shown in the Actions tab
 
-on:
+on:                             # WHEN to run
   push:
-  pull_request:
-
-permissions:
-  contents: read
+    branches: [main]            # every push to main
+  pull_request:                 # and every pull request
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
+  test:                         # a job named "test"
+    runs-on: ubuntu-latest      # WHERE: a fresh Linux machine
+    defaults:
+      run:
+        working-directory: streamlit_app   # run commands inside this folder
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4          # copies your repo onto the machine
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5      # installs Python 3.11
         with:
           python-version: "3.11"
-          cache: pip
+          cache: pip                        # reuse downloads between runs
           cache-dependency-path: streamlit_app/requirements.txt
 
       - name: Install dependencies
-        run: python -m pip install -r streamlit_app/requirements.txt
+        run: pip install -r requirements.txt pytest
 
-      - name: Check Python syntax
-        run: python -m compileall -q streamlit_app
+      - name: Check the code compiles
+        run: python -m compileall -q .
+
+      - name: Run tests
+        run: python -m pytest -v
