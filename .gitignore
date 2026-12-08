@@ -233,3 +233,5 @@ DATA.md
 
 # macOS
 .DS_Store
+
+supabase.env.json
