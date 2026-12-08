@@ -1,5 +1,5 @@
 streamlit>=1.40
-streamlit-star-rating
+st-star-rating
 requests
 scikit-learn
 numpy
