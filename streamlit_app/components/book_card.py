@@ -3,14 +3,17 @@ import streamlit as st
 
 from services import db
 from components.common import cover, stars
+from components.book_page import open_book
 from streamlit_star_rating import st_star_rating
 
 
 def book_card(book):
     """Display a book on the user's bookshelf."""
 
-    with st.container(border=True):
-        c1, c2 = st.columns([1, 3])
+    with st.container(border=True, key=f"bookcard_{book['id']}"):
+        head = st.container(key=f"bookhead_{book['id']}")
+        head.button(" ", key=f"bookbtn_{book['id']}", on_click=open_book, args=(book,))
+        c1, c2 = head.columns([1, 3])
 
         with c1:
             cover(book["cover_url"])

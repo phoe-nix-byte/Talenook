@@ -12,6 +12,7 @@ from components.splash import show_splash
 from components.dashboard import dashboard
 from components.book_card import book_card
 from components.result_card import book_preview
+from components.book_page import book_page, open_book
 from components.common import cover, stars
 from components.rec_card import rec_card
 from components.favicon import set_favicon
@@ -98,8 +99,10 @@ def shelf_stack(items):
 
 
 def reading_card(book):
-    with st.container(border=True):
-        c1, c2 = st.columns([1, 3])
+    with st.container(border=True, key=f"bookcard_{book['id']}"):
+        head = st.container(key=f"bookhead_r{book['id']}")
+        head.button(" ", key=f"bookbtn_r{book['id']}", on_click=open_book, args=(book,))
+        c1, c2 = head.columns([1, 3])
 
         with c1:
             cover(book["cover_url"])
@@ -132,6 +135,10 @@ def book_grid(items):
 def shelf_tab():
     books = db.list_books()
     current = st.session_state.get("open_shelf")
+
+    if st.session_state.get("open_book"):
+        book_page(st.session_state["open_book"])
+        return
 
     # ---- A single shelf is open ----
     if current:
@@ -190,6 +197,9 @@ def shelf_tab():
         items = [b for b in books if b["status"] == status]
         n = len(items)
         slug = status.lower().replace(" ", "_")
+
+        if status != db.STATUSES[0]:
+            st.markdown('<div class="shelf-sep"></div>', unsafe_allow_html=True)
 
         with st.container(key=f"shelfrow_{slug}"):
             st.markdown(

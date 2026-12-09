@@ -211,6 +211,12 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     background: rgba(80, 50, 35, 0.07);
 }
 
+.shelf-sep {
+    height: 1px;
+    margin: 0 12px;
+    background: rgba(80, 50, 35, 0.15);
+}
+
 /* Invisible button covering the whole row */
 [class*="st-key-open_"] {
     position: absolute !important;
@@ -228,6 +234,36 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     min-height: 100% !important;
     opacity: 0;
     cursor: pointer;
+}
+/* -------------------------------- */
+[class*="st-key-bookhead_"] {
+    position: relative;
+    border-radius: 10px;
+    transition: background 0.15s;
+}
+[class*="st-key-bookhead_"]:hover {
+    background: rgba(80, 50, 35, 0.07);
+}
+[class*="st-key-bookbtn_"] {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    z-index: 2;
+}
+[class*="st-key-bookbtn_"] .stButton,
+[class*="st-key-bookbtn_"] button {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    opacity: 0;
+    cursor: pointer;
+}
+[class*="st-key-bookhead_"] [data-testid="stForm"],
+[class*="st-key-bookhead_"] [class*="st-key-upd_"] {
+    position: relative;
+    z-index: 3;
 }
 
 /* ---------- 7. Splash screen ---------- */

@@ -64,6 +64,8 @@ def parse(item):
         "pages": info.get("pageCount") or 0,
         "year": _year(info),
         "description": clean_html(info.get("description")),
+        "avg_rating": info.get("averageRating"),
+        "ratings_count": info.get("ratingsCount") or 0, 
     }
 
 
@@ -97,3 +99,19 @@ def find_description(title, author):
         if desc:
             return clean_html(desc)
     return ""
+
+def find_rating(title, author):
+    """(average, count) from the best Google match by title/author, or None."""
+    if not title:
+        return None
+    q = f'intitle:"{title}"'
+    if author:
+        q += f' inauthor:"{author.split(",")[0].strip()}"'
+    params = _params(q=q, maxResults=5, printType="books")
+    r = requests.get(VOLUMES_URL, params=params, timeout=10)
+    r.raise_for_status()
+    for item in r.json().get("items", []):
+        info = item.get("volumeInfo", {})
+        if info.get("ratingsCount"):
+            return info["averageRating"], info["ratingsCount"]
+    return None
