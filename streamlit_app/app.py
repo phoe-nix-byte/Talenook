@@ -11,7 +11,7 @@ from config import APP_NAME
 from components.splash import show_splash
 from components.dashboard import dashboard
 from components.book_card import book_card
-from components.result_card import book_preview
+from components.result_card import book_preview, result_card
 from components.book_page import book_page, open_book
 from components.common import cover, stars
 from components.rec_card import rec_card
@@ -38,7 +38,7 @@ ICONS = {
     "Want to read": "🔖",
     "Reading": "📖",
     "Read": "✅",
-    "Not for me": "❌",
+    "Not for me": "🚫",
 }
 
 EMPTY = {
@@ -100,6 +100,10 @@ def shelf_stack(items):
     return f'<div class="stack">{html}</div>'
 
 
+def open_reading_editor(shelf_id):
+    st.session_state["open_shelf"] = "Reading"
+    st.session_state[f"expander_open_{shelf_id}"] = True
+
 def reading_card(book):
     with st.container(border=True, key=f"bookcard_{book['id']}"):
         head = st.container(key=f"bookhead_r{book['id']}")
@@ -119,11 +123,10 @@ def reading_card(book):
                 unsafe_allow_html=True,
             )
             st.button(
-                "Update progress",
+                "Update progress / shelf",
                 key=f"upd_{book['olid']}",
-                on_click=open_shelf,
-                args=("Reading",),
-                # use_container_width=True,
+                on_click=open_reading_editor,
+                args=(book["id"],),
             )
 
 def book_grid(items):
@@ -250,25 +253,51 @@ def suggest_books(term: str):
         options.append((label, b["olid"]))   # (what's shown, value returned)
     return options
 
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_search(term):
+    return search_books(term)
+
+
+def close_preview():
+    st.session_state.pop("selected_book", None)
+
 
 def search_tab():
     owned = {b["olid"] for b in db.list_books()}
 
-    selected_olid = st_searchbox(
-        suggest_books,
-        key="book_searchbox",
-        label="Search by title or author",
-        placeholder="Start typing a book title or author...",
-        debounce=300,            # ms to wait after typing stops
-        min_execution_time=300,
-    )
+    term = st.text_input(
+        "Search books",
+        placeholder="🔍  Search by title or author, then press Enter",
+        key="search_term",
+        label_visibility="collapsed",
+        on_change=close_preview,
+    ).strip()
 
-    book = st.session_state.get("suggestions", {}).get(selected_olid)
+    selected = st.session_state.get("selected_book")
+    if selected:
+        st.button("← Back to results", key="search_back", on_click=close_preview)
+        book_preview(selected, selected["olid"] in owned)
+        return
 
-    if book:
-        book_preview(book, book["olid"] in owned)
-    else:
-        st.caption("Type at least 3 characters, then pick a book from the dropdown.")
+    if len(term) < 3:
+        st.caption("Type at least 3 characters and press Enter.")
+        return
+
+    with st.spinner("Searching..."):
+        try:
+            results = cached_search(term)
+        except Exception:
+            results = []
+
+    if not results:
+        st.info("No books found. Try another title or author.")
+        return
+
+    for i in range(0, len(results), 2):
+        cols = st.columns(2)
+        for col, book in zip(cols, results[i:i + 2]):
+            with col:
+                result_card(book, book["olid"] in owned)
 
 # -----------------------------------
 # 3b. RECOMMENDATIONS
