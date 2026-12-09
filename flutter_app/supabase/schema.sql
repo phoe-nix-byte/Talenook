@@ -49,25 +49,36 @@ alter table public.books enable row level security;
 alter table public.user_books enable row level security;
 alter table public.reading_logs enable row level security;
 
--- Signed-in users can search the shared book catalog. They may add metadata
--- returned by Open Library; the catalog itself contains no private user data.
+drop policy if exists "Authenticated users can read books" on public.books;
 create policy "Authenticated users can read books"
   on public.books for select to authenticated using (true);
+
+drop policy if exists "Authenticated users can add books" on public.books;
 create policy "Authenticated users can add books"
   on public.books for insert to authenticated with check (true);
 
+drop policy if exists "Users can read their own shelf" on public.user_books;
 create policy "Users can read their own shelf"
   on public.user_books for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "Users can add to their own shelf" on public.user_books;
 create policy "Users can add to their own shelf"
   on public.user_books for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own shelf" on public.user_books;
 create policy "Users can update their own shelf"
   on public.user_books for update to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete from their own shelf" on public.user_books;
 create policy "Users can delete from their own shelf"
   on public.user_books for delete to authenticated using (auth.uid() = user_id);
 
+drop policy if exists "Users can read their own reading logs" on public.reading_logs;
 create policy "Users can read their own reading logs"
   on public.reading_logs for select to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "Users can add their own reading logs" on public.reading_logs;
 create policy "Users can add their own reading logs"
   on public.reading_logs for insert to authenticated with check (
     auth.uid() = user_id and exists (
@@ -75,8 +86,11 @@ create policy "Users can add their own reading logs"
       where ub.id = user_book_id and ub.user_id = auth.uid()
     )
   );
+
+drop policy if exists "Users can delete their own reading logs" on public.reading_logs;
 create policy "Users can delete their own reading logs"
   on public.reading_logs for delete to authenticated using (auth.uid() = user_id);
+
 
 -- Keep updated_at current when a shelf item changes.
 create or replace function public.set_updated_at()
