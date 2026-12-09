@@ -130,3 +130,23 @@ textarea::placeholder {
 }
 
 .shelf-sep { background: rgba(239, 232, 220, 0.15); }
+
+.bp-hero img { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); }
+.bp-title, .bp-rating b { color: #f1e4d3 !important; }
+.bp-author, .bp-meta, .bp-rating, .bp-yours { color: #a79f90 !important; }
+.bp-rule { border-top-color: rgba(239, 232, 220, 0.15) !important; }
+.st-key-bp_shelf_btn button {
+    background: transparent !important;
+    border: 2px solid #d9a77c !important;
+}
+.st-key-bp_shelf_btn button,
+.st-key-bp_shelf_btn button p { color: #f1e4d3 !important; }
+.st-key-bp_shelf_btn button:hover { background: rgba(217, 167, 124, 0.12) !important; }
+
+.st-key-search_term [data-baseweb="input"] {
+    background: #2a2621 !important;
+    border-color: rgba(239, 232, 220, 0.18) !important;
+}
+.st-key-search_term [data-baseweb="input"]:focus-within {
+    border-color: #d9a77c !important;
+}
