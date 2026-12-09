@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bookshelf.db"
-STATUSES = ["Want to read", "Reading", "Read"]
+STATUSES = ["Want to read", "Reading", "Read", "Not for me"]
 
 SHELF_SELECT = """
     SELECT s.id, s.status, s.pages, s.pages_read, s.rating, s.notes,
@@ -183,7 +183,7 @@ def add_book(book, status):
             cat["id"], status, pages,
             pages if status == "Read" else 0,
             today,
-            today if status != "Want to read" else None,
+            today if status in ("Reading", "Read") else None,
             today if status == "Read" else None,
         ),
     )
@@ -199,7 +199,12 @@ def update_book(shelf_id, status, pages, pages_read, rating, notes):
     if status == "Want to read":
         pages_read = 0
 
-    started = None if status == "Want to read" else (row["started_on"] or today)
+    if status == "Want to read":
+        started = None
+    elif status == "Not for me":
+        started = row["started_on"]
+    else:
+        started = row["started_on"] or today
     finished = (row["finished_on"] or today) if status == "Read" else None
 
     _run(

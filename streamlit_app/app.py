@@ -37,12 +37,14 @@ ICONS = {
     "Want to read": "🔖",
     "Reading": "📖",
     "Read": "✅",
+    "Not for me": "❌",
 }
 
 EMPTY = {
     "Want to read": "Nothing here yet. Use the Search tab to find your next book.",
     "Reading": "You're not reading anything right now.",
     "Read": "Finished books will show up here.",
+    "Not for me": "Books you decided aren't for you will show up here.",
 }
 
 
