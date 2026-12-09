@@ -3,3 +3,5 @@ st-star-rating
 requests
 scikit-learn
 numpy
+streamlit-searchbox
+pillow

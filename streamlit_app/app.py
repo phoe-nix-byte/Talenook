@@ -29,7 +29,7 @@ BASE_DIR = Path(__file__).parent
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon=Image.open(BASE_DIR / "assets" / "iconOnly_transparent.png"),
+    page_icon=Image.open(BASE_DIR / "assets" / "images" / "iconOnly_transparent.png"),
     layout="wide",
 )
 
@@ -299,7 +299,7 @@ def recs_tab():
 
 @st.cache_data
 def icon_uri(filename):
-    data = base64.b64encode((BASE_DIR / "assets" / filename).read_bytes()).decode()
+    data = base64.b64encode((BASE_DIR / "assets" / "images" / filename).read_bytes()).decode()
     return f"data:image/png;base64,{data}"
 
 # -----------------------------------

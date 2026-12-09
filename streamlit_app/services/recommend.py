@@ -44,6 +44,8 @@ def taste_profile(books):
 
 @lru_cache(maxsize=512)
 def _subjects(olid):
+    if not olid.startswith("/works/"):
+        return ()
     try:
         r = requests.get(WORK_URL.format(key=olid), headers=HEADERS, timeout=10)
         r.raise_for_status()
