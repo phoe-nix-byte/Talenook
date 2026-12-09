@@ -42,8 +42,9 @@ hr { border-color: rgba(239, 232, 220, 0.15) !important; }
 
 
 /* ---------- 3. Cards, tabs, alerts ---------- */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    border-color: rgba(239, 232, 220, 0.18) !important;
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stVerticalBlock"] {
+    border-color: rgba(239, 232, 220, 0.22) !important;
 }
 
 button[role="tab"] { color: #a79f90 !important; }
@@ -123,3 +124,9 @@ textarea::placeholder {
 [class*="st-key-shelfrow_"]:hover {
     background: rgba(239, 232, 220, 0.07);
 }
+
+[class*="st-key-bookhead_"]:hover {
+    background: rgba(232, 196, 160, 0.08);
+}
+
+.shelf-sep { background: rgba(239, 232, 220, 0.15); }
