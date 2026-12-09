@@ -31,16 +31,25 @@ def fetch_remote(query, limit=100, page=1, sort=None):
     r.raise_for_status()
     return [_parse(d) for d in r.json().get("docs", []) if d.get("key")]
 
+def fetch_online(query, limit=20):
+    """Google Books first; Open Library if Google fails or finds nothing."""
+    try:
+        books = google_books.search(query, limit)
+        if books:
+            return books
+    except (requests.RequestException, ValueError):
+        pass  # no key / quota used up / offline: try Open Library
+    return fetch_remote(query, limit=limit)
 
 def search_books(query, limit=12):
     """Local catalog first (instant). If it has few matches, fetch more
-    from Open Library, save them to the catalog, and search again."""
+    online, save them to the catalog, and search again."""
     results = db.search_catalog(query, limit)
     if len(results) >= 5:
         return results
 
     try:
-        db.catalog_insert_many(fetch_remote(query, limit=20))
+        db.catalog_insert_many(fetch_online(query))
     except requests.RequestException:
         pass  # offline: just use what we already have
 

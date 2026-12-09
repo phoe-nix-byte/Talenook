@@ -9,7 +9,7 @@ import streamlit as st
 
 from config import APP_NAME, TAGLINE, SUBTAGLINE
 
-ASSETS = Path(__file__).resolve().parent.parent / "assets"
+ASSETS = Path(__file__).resolve().parent.parent / "assets" / "images"
 
 def _logo_uri():
     data = base64.b64encode(

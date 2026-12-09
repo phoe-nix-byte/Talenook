@@ -76,6 +76,13 @@ def init_db():
                 WHERE pages_read > 0
             """)
             conn.execute("PRAGMA user_version = 1")
+
+        # v2: book descriptions (NULL = not fetched yet, '' = none found)
+        if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(catalog)")}
+            if "description" not in cols:
+                conn.execute("ALTER TABLE catalog ADD COLUMN description TEXT")
+            conn.execute("PRAGMA user_version = 2")
         conn.commit()
 
 
@@ -90,6 +97,7 @@ def catalog_insert_many(books):
          b.get("cover_url", ""),
          b.get("pages") or 0, 
          b.get("year"),
+         b.get("description") or None,
          )
         for b in books if b.get("olid")
     ]
@@ -97,9 +105,10 @@ def catalog_insert_many(books):
         conn.executemany(
             """
             INSERT INTO catalog
-                (olid, title, author, cover_url, pages, year)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (olid, title, author, cover_url, pages, year, description)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(olid) DO UPDATE SET
+                description = COALESCE(catalog.description, excluded.description),
                 pages = CASE
                     WHEN catalog.pages = 0 AND excluded.pages > 0
                     THEN excluded.pages
@@ -110,6 +119,16 @@ def catalog_insert_many(books):
         )
         conn.commit()
         return conn.total_changes
+
+
+def get_description(olid):
+    """None if never fetched, '' if fetched but none found."""
+    rows = _run("SELECT description FROM catalog WHERE olid = ?", (olid,), fetch=True)
+    return rows[0]["description"] if rows else None
+
+
+def set_description(olid, description):
+    _run("UPDATE catalog SET description = ? WHERE olid = ?", (description, olid))
 
 
 def catalog_count():

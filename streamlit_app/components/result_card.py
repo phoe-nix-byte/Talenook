@@ -1,6 +1,7 @@
 import streamlit as st
 
 from services import db
+from services.book_details import get_description
 from components.common import cover
 
 
@@ -69,7 +70,16 @@ def book_preview(book, owned):
             if book["pages"]:
                 st.write(f"**Pages:** {book['pages']}")
 
-            st.write(f"**Open Library ID:** {book['olid']}")
+            source = "Google Books" if book["olid"].startswith("gb:") else "Open Library"
+            st.write(f"**Source:** {source}")
+
+        st.markdown("**About this book**")
+        with st.spinner("Loading description..."):
+            description = get_description(book)
+        if description:
+            st.markdown(description.replace("$", "\\$"))
+        else:
+            st.caption("No description available for this book.")
 
         st.divider()
 
