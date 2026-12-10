@@ -88,6 +88,8 @@ KO = {
     "🔍  Search by title or author": "🔍  제목이나 작가로 검색",
     "Start typing a title or author.": "제목이나 작가를 입력해 보세요.",
     "Searching...": "검색 중...",
+    "All results for “{term}” ({n})": "“{term}” 전체 검색 결과 ({n})",
+    "Can't find it? Press Enter to see all results.": "찾는 책이 없나요? Enter를 눌러 전체 결과를 보세요.",
     "No books found. Try another title or author.": "책을 찾지 못했어요. 다른 제목이나 작가로 검색해 보세요.",
     "← Back to results": "← 검색 결과로",
     "Book Preview": "책 미리보기",

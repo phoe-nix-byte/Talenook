@@ -2,7 +2,7 @@
 
 import requests
 
-from services import db
+from services import db, google_books
 
 SEARCH_URL = "https://openlibrary.org/search.json"
 HEADERS = {"User-Agent": "MyBookshelfApp (replace-with-your-email@example.com)"}
@@ -53,4 +53,12 @@ def search_books(query, limit=12):
     except requests.RequestException:
         pass  # offline: just use what we already have
 
+    return db.search_catalog(query, limit)
+
+def deep_search(query, limit=40):
+    """Enter pressed: always ask Google/Open Library for more, then return up to `limit`."""
+    try:
+        db.catalog_insert_many(fetch_online(query, limit=limit))
+    except requests.RequestException:
+        pass
     return db.search_catalog(query, limit)

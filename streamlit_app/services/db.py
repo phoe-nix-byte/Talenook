@@ -135,16 +135,32 @@ def catalog_count():
     return _run("SELECT COUNT(*) AS n FROM catalog", fetch=True)[0]["n"]
 
 
+_PUNCT = ".,:;'’!?()\"-"
+
+
+def _strip_sql(expr):
+    expr = f"lower({expr})"
+    for ch in _PUNCT:
+        escaped = ch.replace(chr(39), chr(39) * 2)
+        expr = f"REPLACE({expr}, '{escaped}', '')"
+    return expr
+
+
+def _strip(text):
+    return "".join(ch for ch in text.lower() if ch not in _PUNCT)
+
+
 def search_catalog(query, limit=12):
-    words = query.lower().split()
+    words = _strip(query).split()
     if not words:
         return []
-    where = " AND ".join("lower(title || ' ' || author) LIKE ?" for _ in words)
-    params = [f"%{w}%" for w in words] + [query.lower().strip() + "%", limit]
+    haystack = _strip_sql("title || ' ' || author")
+    where = " AND ".join(f"{haystack} LIKE ?" for _ in words)
+    params = [f"%{word}%" for word in words] + [" ".join(words) + "%", limit]
     return _run(
         f"""SELECT olid, title, author, cover_url, pages, year FROM catalog
             WHERE {where}
-            ORDER BY (lower(title) LIKE ?) DESC, id
+            ORDER BY ({_strip_sql("title")} LIKE ?) DESC, id
             LIMIT ?""",
         params,
         fetch=True,

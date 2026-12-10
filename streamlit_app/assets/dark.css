@@ -175,3 +175,8 @@ textarea::placeholder {
 [data-testid="stPopoverBody"] * {
     color: #efe8dc;
 }
+[class*="st-key-dropdown_full"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
