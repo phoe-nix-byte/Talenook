@@ -207,7 +207,7 @@ def shelf_tab():
         debounce=250,
         label_visibility="collapsed",
     ).strip().lower()
-
+   
     if query:
         matches = [
             b for b in books
