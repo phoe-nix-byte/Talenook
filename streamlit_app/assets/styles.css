@@ -379,6 +379,20 @@ div[data-testid="stFormSubmitButton"] > button:hover {
     background: var(--card);
     box-shadow: 0 8px 24px rgba(43, 42, 51, 0.12);
 }
+[class*="st-key-dropdown_full"] {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin-top: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+[class*="st-key-dropdown_full"] [class*="st-key-ddrow_"] {
+    border-bottom: 1px solid var(--track);
+    border-radius: 0;
+}
 [class*="st-key-ddrow_"] {
     position: relative;
     padding: 4px 8px;

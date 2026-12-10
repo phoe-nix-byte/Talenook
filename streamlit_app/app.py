@@ -19,7 +19,7 @@ from components.rec_card import rec_card
 from components.favicon import set_favicon
 
 from services import db
-from services.book_search import search_books
+from services.book_search import search_books, deep_search
 from services.recommend import taste_profile, recommend
 from services.i18n import t, LANGUAGES
 
@@ -129,6 +129,7 @@ def reading_card(book):
             )
 
 def add_from_search(book, status, slug):
+    st.session_state[f"full_{slug}"] = False
     db.add_book(book, status)
     counter = f"shelfadd_n_{slug}"
     st.session_state[counter] = st.session_state.get(counter, 0) + 1
@@ -141,30 +142,44 @@ def add_to_shelf(status, owned):
     slug = status.lower().replace(" ", "_")
     n = st.session_state.get(f"shelfadd_n_{slug}", 0)
 
+    full_key = f"full_{slug}"
     term = st_keyup(
         "Add a book",
         placeholder=t("🔍 Add a book to {shelf}", shelf=t(status)),
         key=f"shelfadd_{slug}_{n}",
         debounce=350,
         label_visibility="collapsed",
+        on_change=set_flag,
+        args=(full_key, False),
+        on_submit=set_flag,
+        submit_args=(full_key, True),
     ).strip()
     if len(term) < 2:
         return
 
+    full = st.session_state.get(full_key, False)
     try:
-        results = cached_search(term)[:8]
-    except Exception:
-        results = []
+        with st.spinner(t("Searching...")):
+            results = find_books(term, full)
+    except Exception as e:
+        st.caption(f"⚠️ Search error: {e}")
+        return
 
     if not results:
         st.caption(t("No books found. Try another title or author."))
         return
 
+    if full:
+        st.caption(t("All results for “{term}” ({n})", term=term, n=len(results)))
+
     search_dropdown(
-        results, owned, f"shelf_{slug}",
+        results if full else results[:8], owned,
+        f"full_shelf_{slug}" if full else f"shelf_{slug}",
         on_pick=add_from_search, extra_args=(status, slug),
         action=t("＋ Add"), owned_clickable=False,
     )
+    if not full:
+        st.caption(t("Can't find it? Press Enter to see all results."))
 
 def book_grid(items):
     for i in range(0, len(items), 2):
@@ -278,11 +293,24 @@ def _cached_search(term):
     return results
 
 
-def cached_search(term):
+@st.cache_data(ttl=600, show_spinner=False)
+def _cached_deep_search(term):
+    results = deep_search(term)
+    if not results:
+        raise LookupError
+    return results
+
+
+def find_books(term, full):
     try:
-        return _cached_search(term)
+        return _cached_deep_search(term) if full else _cached_search(term)
     except LookupError:
         return []
+
+
+def set_flag(name, value):
+    st.session_state[name] = value
+
 
 def pick_book(book):
     st.session_state["selected_book"] = book
@@ -290,6 +318,9 @@ def pick_book(book):
 def close_preview():
     st.session_state.pop("selected_book", None)
 
+def new_search():
+    close_preview()
+    st.session_state["full_search"] = False
 
 def search_tab():
     owned = {b["olid"] for b in db.list_books()}
@@ -300,7 +331,9 @@ def search_tab():
         key="search_term",
         debounce=350,
         label_visibility="collapsed",
-        on_change=close_preview,
+        on_change=new_search,
+        on_submit=set_flag,
+        submit_args=("full_search", True),
     ).strip()
 
     selected = st.session_state.get("selected_book")
@@ -313,17 +346,24 @@ def search_tab():
         st.caption(t("Start typing a title or author (3+ letters)"))
         return
 
+    full = st.session_state.get("full_search", False)
     with st.spinner(t("Searching...")):
         try:
-            results = cached_search(term)
-        except Exception:
-            results = []
+            results = find_books(term, full)
+        except Exception as e:
+            st.caption(f"⚠️ Search error: {e}")
+            return
 
     if not results:
         st.info(t("No books found. Try another title or author."))
         return
 
-    search_dropdown(results, owned, "search", on_pick=pick_book)
+    if full:
+        st.caption(t("All results for “{term}” ({n})", term=term, n=len(results)))
+        search_dropdown(results, owned, "full_search", on_pick=pick_book)
+    else:
+        search_dropdown(results, owned, "search", on_pick=pick_book)
+        st.caption(t("Can't find it? Press Enter to see all results."))
 
 # -----------------------------------
 # 3b. RECOMMENDATIONS
