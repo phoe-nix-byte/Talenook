@@ -1,4 +1,4 @@
-# 📚 Booknest
+# 📚 BookNest
 
 *Your reading journey, at your own pace. No pressure. Just stories.*
 
