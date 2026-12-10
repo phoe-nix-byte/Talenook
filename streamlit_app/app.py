@@ -200,10 +200,11 @@ def shelf_tab():
         return
 
     # ---- Overview ----
-    query = st.text_input(
+    query = st_keyup(
         "Search your shelves",
-        placeholder="Search books on your shelves",
+        placeholder="🔍  Search books on your shelves",
         key="shelf_search",
+        debounce=250,
         label_visibility="collapsed",
     ).strip().lower()
 
@@ -214,13 +215,15 @@ def shelf_tab():
             or query in (b["author"] or "").lower()
         ]
         if matches:
-            st.caption(f"{len(matches)} on your shelves")
-            book_grid(matches)
+            search_dropdown(
+                matches, set(), "myshelf", on_pick=open_book,
+                right_label=lambda b: f"{ICONS[b['status']]} {b['status']}",
+            )
         else:
-            st.info("No books on your shelves match that.")
-        return
+            st.caption("No books on your shelves match that.")
 
     reading = [b for b in books if b["status"] == "Reading"]
+
     if reading:
         st.markdown(
             '<div class="section-label">Currently reading</div>',

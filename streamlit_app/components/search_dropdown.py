@@ -2,7 +2,7 @@ import html
 import streamlit as st
 
 def search_dropdown(results, owned, name, on_pick, extra_args=(),
-                    action="", owned_clickable=True):
+                    action="", owned_clickable=True, right_label=None):
     """Search results as a dropdown list under a search bar."""
     with st.container(key=f"dropdown_{name}"):
         for n, book in enumerate(results):
@@ -28,7 +28,13 @@ def search_dropdown(results, owned, name, on_pick, extra_args=(),
                         unsafe_allow_html=True,
                     )
                 with c3:
-                    label = "✓ On your shelf" if is_owned else action
+                    if right_label:
+                        label = right_label(book)
+                    else:
+                        label = "✓ On your shelf" if is_owned else action
+                    
                     if label:
                         st.markdown(f'<div class="dd-action">{label}</div>',
                                     unsafe_allow_html=True)
+                
+                
