@@ -180,3 +180,26 @@ textarea::placeholder {
     border: none !important;
     box-shadow: none !important;
 }
+
+/* ---------- For you feed ---------- */
+.feed-head { color: #efe8dc !important; }
+.feed-hl { color: #d9a77c !important; }
+.feed-author, .feed-rate-label { color: #a79f90 !important; }
+.feed-predicted { color: #e0b080 !important; }
+.feed-rule { border-top-color: rgba(239, 232, 220, 0.12) !important; }
+
+[class*="st-key-feedtitle_"] button {
+    background: transparent !important;
+}
+[class*="st-key-feedtitle_"] button p { color: #f1e4d3 !important; }
+
+[class*="st-key-feedmore_"] button {
+    background: #d9a77c !important;
+    border-left: 1px solid rgba(28, 26, 23, 0.35) !important;
+}
+[class*="st-key-feedmore_"] button:hover { background: #e8bd96 !important; }
+[class*="st-key-feedmore_"] button span { color: #1c1a17 !important; }
+
+[class*="st-key-feedpick_"] button { background: transparent !important; }
+[class*="st-key-feedpick_"] button p { color: #efe8dc !important; }
+[class*="st-key-feedpick_"] button:hover { background: rgba(239, 232, 220, 0.08) !important; }

@@ -15,12 +15,11 @@ from components.result_card import book_preview, result_card
 from components.book_page import book_page, open_book
 from components.search_dropdown import search_dropdown
 from components.common import cover, stars
-from components.rec_card import rec_card
+from components.feed import recs_tab
 from components.favicon import set_favicon
 
 from services import db
 from services.book_search import search_books, deep_search
-from services.recommend import taste_profile, recommend
 from services.i18n import t, LANGUAGES
 
 
@@ -364,65 +363,6 @@ def search_tab():
     else:
         search_dropdown(results, owned, "search", on_pick=pick_book)
         st.caption(t("Can't find it? Press Enter to see all results."))
-
-# -----------------------------------
-# 3b. RECOMMENDATIONS
-# -----------------------------------
-
-@st.cache_data(ttl=3600, show_spinner=False)
-def cached_recommendations(profile):
-    return recommend(profile)
-
-def recs_tab():
-    books = db.list_books()
-    profile = taste_profile(books)
-
-    if not profile:
-        st.info(t("Rate a few books you've read and picks for you will show up here."))
-        return
-
-    owned = {b["olid"] for b in books}
-    with st.spinner(t("Finding books you might like...")):
-        all_recs, info = cached_recommendations(profile)
-    recs = [
-        b for b in all_recs
-        if b["olid"] not in owned
-    ][:12]
-
-    if not recs:
-        st.info(t("No new recommendations right now."))
-        st.button(t("Try again"), on_click=cached_recommendations.clear)
-        return
-
-    if info["mode"] == "model":
-        st.caption(t(
-            "Ranked by a model trained on your {n} ratings (typical error ±{mae:.1f}★).",
-            n=info["n_rated"], mae=info["loo_mae"],
-        ))
-    elif info["n_rated"] < info["min_ratings"]:
-        st.caption(t(
-            "Ranked by similarity to books you've rated. Rate {k} more to see predicted ratings.",
-            k=info["min_ratings"] - info["n_rated"],
-        ))
-    else:
-        st.caption(t("Ranked by similarity. Predicted ratings appear once they beat a simple guess."))
-
-    if "loo_mae" in info:
-        with st.expander(t("Model details")):
-            st.caption(t(
-                "Ridge regression on 384-dim text embeddings · {n} rated books · α = {alpha:.3g}",
-                n=info["n_rated"], alpha=info["alpha"],
-            ))
-            st.caption(t(
-                "Leave-one-out error: {mae:.2f}★ (always guessing your average: {base:.2f}★)",
-                mae=info["loo_mae"], base=info["baseline_mae"],
-            ))
-
-    for i in range(0, len(recs), 2):
-        cols = st.columns(2)
-        for col, book in zip(cols, recs[i:i + 2]):
-            with col:
-                rec_card(book)
 
 @st.cache_data
 def icon_uri(filename):

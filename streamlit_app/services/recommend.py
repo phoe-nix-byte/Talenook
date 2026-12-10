@@ -212,18 +212,21 @@ def top_authors(mine, n=3):
 
 
 def gather_candidates(mine, owned_keys, per_query=30):
-    queries = [(f'subject:"{s}"', f'subject:"{s}"') for s in top_subjects(mine)]
-    queries += [(f'inauthor:"{a}"', f'author:"{a}"') for a in top_authors(mine)]
+    subjects, authors = top_subjects(mine), top_authors(mine)
+    queries = [(f'subject:"{s}"', f'subject:"{s}"') for s in subjects]
+    queries += [(f'inauthor:"{a}"', f'author:"{a}"') for a in authors]
+    sources = [("subject", s) for s in subjects] + [("author", a) for a in authors]
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = list(pool.map(lambda q: _search(q[0], q[1], per_query), queries))
 
     candidates, seen = [], set(owned_keys)
-    for found in results:
+    for source, found in zip(sources, results):
         for b in found:
             keys = _keys(b)
             if b.get("cover_url") and keys and not keys & seen:
                 seen |= keys
+                b["source"] = source  # which query found it, for the feed's section titles
                 candidates.append(b)
     return candidates
 
@@ -237,6 +240,7 @@ def recommend(profile, limit=24):
       reason     - title of your liked book it is closest to
       similarity - cosine similarity to your taste vector (-1..1)
       predicted  - predicted rating 0.5-5, or None without a model
+      source     - ("subject", name) or ("author", name): the query that found it
     info: mode ("model" | "cosine"), n_rated, min_ratings and, when a model
     was trained, alpha / loo_mae / baseline_mae.
     """

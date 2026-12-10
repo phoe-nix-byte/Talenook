@@ -111,6 +111,19 @@ KO = {
     "Picked from the subjects of books you've enjoyed.": "재미있게 읽은 책의 주제를 바탕으로 골랐어요.",
     "Similar to: {title}": "비슷한 책: {title}",
 
+    # For you feed
+    "Because you read {title}": "{title}을(를) 재밌게 읽었다면",
+    "More in {subject}": "{subject} 분야 추천",
+    "More by {author}": "{author}의 다른 책",
+    "More picks for you": "이런 책은 어때요?",
+    "You might rate it ★ {stars:.1f}": "예상 평점 ★ {stars:.1f}",
+    "Rate this book:": "평점 남기기:",
+    "Rated “{title}” {stars} ★": "“{title}”에 {stars} ★을 줬어요",
+    "Rating cleared": "평점을 지웠어요",
+    "How these are picked": "추천 방식",
+    "← Back to For you": "← 추천으로 돌아가기",
+    "↻ Refresh picks": "↻ 추천 새로고침",
+
     # For you (ML recommendations)
     "Rate a few books you've read and picks for you will show up here.":
     "읽은 책 몇 권에 평점을 주면 여기에 추천이 나타나요.",

@@ -627,3 +627,112 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 .st-key-theme_btn button > div > *:not(:first-child) {
     margin-left: 6px !important;
 }
+
+
+/* ---------- For you feed ---------- */
+.st-key-feed {
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+/* One section = one card */
+[class*="st-key-feedsec_"] {
+    background: var(--card);
+    border-radius: 12px !important;
+    padding: 1.1rem 1.2rem !important;
+}
+
+.feed-head {
+    font-size: 1.15rem;
+    line-height: 1.35;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+}
+.feed-hl {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.feed-rule {
+    margin: 0.4rem 0 !important;
+    border: none !important;
+    border-top: 1px solid rgba(80, 50, 35, 0.12) !important;
+}
+
+/* Book title: a plain serif link-like button that opens the preview */
+[class*="st-key-feedtitle_"] button {
+    background: transparent !important;
+    color: var(--ink) !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+}
+[class*="st-key-feedtitle_"] button p {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem !important;
+    line-height: 1.25;
+    font-weight: 500;
+}
+[class*="st-key-feedtitle_"] button:hover {
+    background: transparent !important;
+    text-decoration: underline;
+}
+
+.feed-author {
+    color: var(--muted);
+    margin: -0.6rem 0 0.2rem;
+}
+.feed-predicted {
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* Shelf button: a pill split in two (shelf | ▾) */
+[class*="st-key-feedshelf_"] {
+    margin-top: 0.4rem;
+}
+[class*="st-key-feedadd_"] button,
+[class*="st-key-feedon_"] button {
+    border-radius: 999px 0 0 999px !important;
+    min-height: 2.4rem !important;
+    padding: 0 1.4rem !important;
+    font-weight: 600;
+}
+[class*="st-key-feedmore_"] button {
+    background: var(--primary) !important;
+    color: white !important;
+    border: none !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 0 999px 999px 0 !important;
+    min-height: 2.4rem !important;
+    padding: 0 0.8rem !important;
+}
+[class*="st-key-feedmore_"] button:hover {
+    background: #3E271B !important;
+}
+
+/* Shelf choices inside the ▾ menu: plain rows */
+[class*="st-key-feedpick_"] button {
+    background: transparent !important;
+    color: var(--ink) !important;
+}
+[class*="st-key-feedpick_"] button > div {
+    justify-content: flex-start !important;
+    width: 100%;
+}
+[class*="st-key-feedpick_"] button:hover {
+    background: var(--track) !important;
+}
+
+.feed-rate-label {
+    color: var(--muted);
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+[class*="st-key-feedrate_"] {
+    margin-top: 0.3rem;
+}
