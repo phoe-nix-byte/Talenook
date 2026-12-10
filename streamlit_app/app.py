@@ -5,7 +5,6 @@ from PIL import Image
 import base64
 
 import streamlit as st
-# from streamlit_searchbox import st_searchbox
 
 from config import APP_NAME
 
@@ -22,6 +21,7 @@ from components.favicon import set_favicon
 from services import db
 from services.book_search import search_books
 from services.recommend import taste_profile, recommend
+from services.i18n import t, LANGUAGES
 
 
 # -----------------------------------
@@ -64,9 +64,6 @@ load_css()
 set_favicon()
 show_splash()
 db.init_db()
-
-def toggle_theme():
-    st.session_state["dark_mode"] = not st.session_state.get("dark_mode", False)
 
 if "flash" in st.session_state:
     st.toast(st.session_state.pop("flash"))
@@ -118,14 +115,14 @@ def reading_card(book):
         with c2:
             pct = progress_pct(book)
             st.markdown(f"**{book['title']}**")
-            st.caption(book["author"] or "Unknown author")
+            st.caption(book["author"] or t("Unknown author"))
             st.markdown(
                 f'<div class="pbar"><div style="width:{pct}%"></div></div>'
-                f'<div class="meta">{pct}% complete</div>',
+                f'<div class="meta">{t("{pct}% complete", pct=pct)}</div>',
                 unsafe_allow_html=True,
             )
             st.button(
-                "Update progress / shelf",
+                t("Update progress / shelf"),
                 key=f"upd_{book['olid']}",
                 on_click=open_reading_editor,
                 args=(book["id"],),
@@ -135,7 +132,7 @@ def add_from_search(book, status, slug):
     db.add_book(book, status)
     counter = f"shelfadd_n_{slug}"
     st.session_state[counter] = st.session_state.get(counter, 0) + 1
-    st.session_state["flash"] = f"Added “{book['title']}” to {status}"
+    st.session_state["flash"] = f"Added “{book['title']}” to {t(status)}"
 
 
 def add_to_shelf(status, owned):
@@ -144,7 +141,7 @@ def add_to_shelf(status, owned):
 
     term = st_keyup(
         "Add a book",
-        placeholder=f"🔍  Add a book to {status}",
+        placeholder=t("🔍 Add a book to {shelf}", shelf=t(status)),
         key=f"shelfadd_{slug}_{n}",
         debounce=350,
         label_visibility="collapsed",
@@ -164,7 +161,7 @@ def add_to_shelf(status, owned):
     search_dropdown(
         results, owned, f"shelf_{slug}",
         on_pick=add_from_search, extra_args=(status, slug),
-        action="＋ Add", owned_clickable=False,
+        action=t("＋ Add"), owned_clickable=False,
     )
 
 def book_grid(items):
@@ -185,8 +182,8 @@ def shelf_tab():
 
     # ---- A single shelf is open ----
     if current:
-        st.button("← All shelves", key="back_btn", on_click=close_shelf)
-        st.subheader(f"{ICONS[current]} {current}")
+        st.button(t("← All shelves"), key="back_btn", on_click=close_shelf)
+        st.subheader(f"{ICONS[current]} {t(current)}")
         add_to_shelf(current, {b["olid"] for b in books})
 
         items = [b for b in books if b["status"] == current]
@@ -194,7 +191,7 @@ def shelf_tab():
             empty = EMPTY[current]
             if isinstance(empty, tuple):
                 empty = f"{empty[1]}. {empty[2]}"
-            st.info(empty)
+            st.info(t(empty))
         else:
             book_grid(items)
         return
@@ -202,7 +199,7 @@ def shelf_tab():
     # ---- Overview ----
     query = st_keyup(
         "Search your shelves",
-        placeholder="🔍  Search books on your shelves",
+        placeholder=t("🔍  Search books on your shelves"),
         key="shelf_search",
         debounce=250,
         label_visibility="collapsed",
@@ -217,16 +214,16 @@ def shelf_tab():
         if matches:
             search_dropdown(
                 matches, set(), "myshelf", on_pick=open_book,
-                right_label=lambda b: f"{ICONS[b['status']]} {b['status']}",
+                right_label=lambda b: f"{ICONS[b['status']]} {t(b['status'])}",
             )
         else:
-            st.caption("No books on your shelves match that.")
+            st.caption(t("No books on your shelves match that."))
 
     reading = [b for b in books if b["status"] == "Reading"]
 
     if reading:
         st.markdown(
-            '<div class="section-label">Currently reading</div>',
+            f'<div class="section-label">{t("Currently reading")}</div>',
             unsafe_allow_html=True,
         )
         for i in range(0, len(reading), 2):
@@ -236,7 +233,7 @@ def shelf_tab():
                     reading_card(book)
 
     st.markdown(
-        '<div class="section-label">Shelves</div>',
+        f'<div class="section-label">{t("Shelves")}</div>',
         unsafe_allow_html=True,
     )
 
@@ -253,8 +250,8 @@ def shelf_tab():
                 '<div class="shelf-row">'
                 f"{shelf_stack(items)}"
                 '<div class="shelf-info">'
-                f'<div class="shelf-name">{ICONS[status]} {status}</div>'
-                f'<div class="shelf-count">{n} book{"s" if n != 1 else ""}</div>'
+                f'<div class="shelf-name">{ICONS[status]} {t(status)}</div>'
+                f'<div class="shelf-count">{t("{n} books" if n != 1 else "{n} book", n=n)}</div>'
                 "</div>"
                 '<div class="shelf-chev">›</div>'
                 "</div>",
@@ -287,7 +284,7 @@ def search_tab():
 
     term = st_keyup(
         "Search books",
-        placeholder="🔍  Search by title or author",
+        placeholder=t("🔍  Search by title or author"),
         key="search_term",
         debounce=350,
         label_visibility="collapsed",
@@ -296,22 +293,22 @@ def search_tab():
 
     selected = st.session_state.get("selected_book")
     if selected:
-        st.button("← Back to results", key="search_back", on_click=close_preview)
+        st.button(t("← Back to results"), key="search_back", on_click=close_preview)
         book_preview(selected, selected["olid"] in owned)
         return
 
     if len(term) < 3:
-        st.caption("Start typing a title or author (3+ letters)")
+        st.caption(t("Start typing a title or author (3+ letters)"))
         return
 
-    with st.spinner("Searching..."):
+    with st.spinner(t("Searching...")):
         try:
             results = cached_search(term)
         except Exception:
             results = []
 
     if not results:
-        st.info("No books found. Try another title or author.")
+        st.info(t("No books found. Try another title or author."))
         return
 
     search_dropdown(results, owned, "search", on_pick=pick_book)
@@ -320,7 +317,7 @@ def search_tab():
 # 3b. RECOMMENDATIONS
 # -----------------------------------
 
-@st.cache_data(ttl=3600, show_spinner="Finding books you might like...")
+@st.cache_data(ttl=3600, show_spinner=False)
 def cached_recommendations(profile):
     return recommend(profile)
 
@@ -330,24 +327,24 @@ def recs_tab():
     profile = taste_profile(books)
 
     if not profile:
-        st.info(
-            "Rate a few books you've read (4★ or higher) "
-            "and picks for you will show up here."
-        )
+        st.info(t("Rate a few books you've read (4★ or higher) and picks for you will show up here."))
         return
 
     owned = {b["olid"] for b in books}
+    
+    with st.spinner(t("Finding books you might like...")):
+        all_recs = cached_recommendations(profile)
     recs = [
-        b for b in cached_recommendations(profile)
+        b for b in all_recs
         if b["olid"] not in owned
     ][:12]
 
     if not recs:
-        st.info("No new recommendations right now.")
-        st.button("Try again", on_click=cached_recommendations.clear)
+        st.info(t("No new recommendations right now."))
+        st.button(t("Try again"), on_click=cached_recommendations.clear)
         return
 
-    st.caption("Picked from the subjects of books you've enjoyed.")
+    st.caption(t("Picked from the subjects of books you've enjoyed."))
 
     for i in range(0, len(recs), 2):
         cols = st.columns(2)
@@ -364,14 +361,16 @@ def icon_uri(filename):
 # 4. MAIN PAGE
 # -----------------------------------
 
-is_dark = st.session_state.get("dark_mode", False)
-
-st.button(
-    " ",
-    key="theme_btn",
-    icon=":material/light_mode:" if is_dark else ":material/dark_mode:",
-    on_click=toggle_theme,
-)
+with st.popover("", icon=":material/settings:", key="theme_btn"):
+    st.markdown(f"**{t('Settings')}**")
+    st.radio(
+        t("Language"),
+        list(LANGUAGES),
+        format_func=LANGUAGES.get,
+        key="lang",
+        horizontal=True,
+    )
+    st.toggle(t("Dark mode"), key="dark_mode")
 
 st.markdown(
     f'<div class="app-title">'
@@ -382,16 +381,17 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="app-subtitle">Track what you want to read, '
-    "what you're reading, and what you've finished.</div>",
+    '<div class="app-subtitle">'
+    + t("Track what you want to read, what you're reading, and what you've finished.")
+    + "</div>",
     unsafe_allow_html=True,
 )
 
 tab_shelf, tab_search, tab_recs, tab_dash = st.tabs([
-    "📚My Bookshelf",
-    "🔎 Search books",
-    "✨ For you",
-    "📊 Dashboard",
+    t("📚 My Bookshelf"),
+    t("🔎 Search books"),
+    t("✨ For you"),
+    t("📊 Dashboard"),
 ])
 
 with tab_shelf:

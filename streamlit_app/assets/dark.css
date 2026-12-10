@@ -167,3 +167,11 @@ textarea::placeholder {
 [class*="st-key-ddrow_"]:hover { background: rgba(232, 196, 160, 0.08); }
 .dd-author { color: #a79f90 !important; }
 .dd-action { color: #d9a77c !important; }
+
+[data-testid="stPopoverBody"] {
+    background: #2a2621 !important;
+    border: 1px solid rgba(239, 232, 220, 0.18) !important;
+}
+[data-testid="stPopoverBody"] * {
+    color: #efe8dc;
+}
