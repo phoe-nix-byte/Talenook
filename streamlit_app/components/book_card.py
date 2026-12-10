@@ -3,14 +3,15 @@ import streamlit as st
 
 from services import db
 from components.common import cover, stars
+from components.star_input import star_input
 from components.book_page import open_book
-from streamlit_star_rating import st_star_rating
 
 
 def book_card(book):
     """Display a book on the user's bookshelf."""
 
     with st.container(border=True, key=f"bookcard_{book['id']}"):
+        # Cover + title area: clicking anywhere on it opens the book page
         head = st.container(key=f"bookhead_{book['id']}")
         head.button(" ", key=f"bookbtn_{book['id']}", on_click=open_book, args=(book,))
         c1, c2 = head.columns([1, 3])
@@ -144,16 +145,13 @@ def book_card(book):
                     )
 
                 # STAR RATING
-                selected_rating = st_star_rating(
-                    label="Your rating",
-                    maxValue=5,
-                    defaultValue=int(float(book["rating"] or 0)),
-                    key=widget_key,
-                    size=24,
+                st.caption("Your rating")
+                picked = star_input(
+                    st.session_state[rating_key], key=widget_key, size=26, align="left"
                 )
-
-                if selected_rating is not None:
-                    st.session_state[rating_key] = float(selected_rating)
+                if picked is not None:
+                    st.session_state[rating_key] = float(picked)
+                    st.rerun()
 
                 # OTHER BOOK DETAILS
                 with st.form(f"book_edit_form_{book['id']}"):
