@@ -1,10 +1,11 @@
-
+import html
+from st_keyup import st_keyup
 from pathlib import Path
 from PIL import Image
 import base64
 
 import streamlit as st
-from streamlit_searchbox import st_searchbox
+# from streamlit_searchbox import st_searchbox
 
 from config import APP_NAME
 
@@ -13,6 +14,7 @@ from components.dashboard import dashboard
 from components.book_card import book_card
 from components.result_card import book_preview, result_card
 from components.book_page import book_page, open_book
+from components.search_dropdown import search_dropdown
 from components.common import cover, stars
 from components.rec_card import rec_card
 from components.favicon import set_favicon
@@ -129,6 +131,42 @@ def reading_card(book):
                 args=(book["id"],),
             )
 
+def add_from_search(book, status, slug):
+    db.add_book(book, status)
+    counter = f"shelfadd_n_{slug}"
+    st.session_state[counter] = st.session_state.get(counter, 0) + 1
+    st.session_state["flash"] = f"Added “{book['title']}” to {status}"
+
+
+def add_to_shelf(status, owned):
+    slug = status.lower().replace(" ", "_")
+    n = st.session_state.get(f"shelfadd_n_{slug}", 0)
+
+    term = st_keyup(
+        "Add a book",
+        placeholder=f"🔍  Add a book to {status}",
+        key=f"shelfadd_{slug}_{n}",
+        debounce=350,
+        label_visibility="collapsed",
+    ).strip()
+    if len(term) < 2:
+        return
+
+    try:
+        results = cached_search(term)[:8]
+    except Exception:
+        results = []
+
+    if not results:
+        st.caption("No books found. Try another title or author.")
+        return
+
+    search_dropdown(
+        results, owned, f"shelf_{slug}",
+        on_pick=add_from_search, extra_args=(status, slug),
+        action="＋ Add", owned_clickable=False,
+    )
+
 def book_grid(items):
     for i in range(0, len(items), 2):
         cols = st.columns(2)
@@ -149,6 +187,7 @@ def shelf_tab():
     if current:
         st.button("← All shelves", key="back_btn", on_click=close_shelf)
         st.subheader(f"{ICONS[current]} {current}")
+        add_to_shelf(current, {b["olid"] for b in books})
 
         items = [b for b in books if b["status"] == current]
         if not items:
@@ -229,34 +268,12 @@ def shelf_tab():
 # 3. SEARCH
 # -----------------------------------
 
-def suggest_books(term: str):
-    """Called by the searchbox as the user types."""
-    term = term.strip()
-    if len(term) < 3:
-        return []
-
-    try:
-        results = search_books(term)
-    except Exception:
-        return []
-
-    # Remember results so we can look the full book up after selection
-    cache = st.session_state.setdefault("suggestions", {})
-    options = []
-    for b in results:
-        cache[b["olid"]] = b
-        label = b["title"]
-        if b["author"]:
-            label += f" — {b['author']}"
-        if b["year"]:
-            label += f" ({b['year']})"
-        options.append((label, b["olid"]))   # (what's shown, value returned)
-    return options
-
 @st.cache_data(ttl=600, show_spinner=False)
 def cached_search(term):
     return search_books(term)
 
+def pick_book(book):
+    st.session_state["selected_book"] = book
 
 def close_preview():
     st.session_state.pop("selected_book", None)
@@ -265,10 +282,11 @@ def close_preview():
 def search_tab():
     owned = {b["olid"] for b in db.list_books()}
 
-    term = st.text_input(
+    term = st_keyup(
         "Search books",
-        placeholder="🔍  Search by title or author, then press Enter",
+        placeholder="🔍  Search by title or author",
         key="search_term",
+        debounce=350,
         label_visibility="collapsed",
         on_change=close_preview,
     ).strip()
@@ -280,7 +298,7 @@ def search_tab():
         return
 
     if len(term) < 3:
-        st.caption("Type at least 3 characters and press Enter.")
+        st.caption("Start typing a title or author (3+ letters)")
         return
 
     with st.spinner("Searching..."):
@@ -293,11 +311,7 @@ def search_tab():
         st.info("No books found. Try another title or author.")
         return
 
-    for i in range(0, len(results), 2):
-        cols = st.columns(2)
-        for col, book in zip(cols, results[i:i + 2]):
-            with col:
-                result_card(book, book["olid"] in owned)
+    search_dropdown(results, owned, "search", on_pick=pick_book)
 
 # -----------------------------------
 # 3b. RECOMMENDATIONS
