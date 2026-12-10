@@ -21,6 +21,7 @@ def close_book():
 
 
 STAR_CSS = """
+html, body, #root { background: transparent !important; }
 h3 { display: none; }
 div[style*="flex-direction"] { align-items: center !important; }
 """
