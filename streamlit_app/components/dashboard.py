@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
+from services.i18n import t
 from services.stats import compute_stats
 
 
@@ -21,12 +22,12 @@ def _panel(title, body, note=""):
 def _stat_cards(s):
     avg = f'{s["avg_rating"]:.1f} ★' if s["avg_rating"] else "–"
     items = [
-        (s["books_read"], "Books read"),
-        (f'{s["pages"]:,}', "Pages read"),
-        (avg, "Avg rating"),
-        (s["reading"], "Reading now"),
-        (s["streak"], "Day streak"),
-        (s["pages_per_day"], "Pages / day (30d)"),
+        (s["books_read"], t("Books read")),
+        (f'{s["pages"]:,}', t("Pages read")),
+        (avg, t("Avg rating")),
+        (s["reading"], t("Reading now")),
+        (s["streak"], t("Day streak")),
+        (s["pages_per_day"], t("Pages / day (30d)")),
     ]
     cards = "".join(
         f'<div class="stat-card"><div class="stat-value">{v}</div>'
@@ -71,9 +72,9 @@ def _heatmap(daily):
         prev = d.month
 
     legend = (
-        '<div class="heat-legend">Less'
+        f'<div class="heat-legend">{t("Less")}'
         '<div class="hm"></div><div class="hm l1"></div><div class="hm l2"></div>'
-        '<div class="hm l3"></div><div class="hm l4"></div>More</div>'
+        f'<div class="hm l3"></div><div class="hm l4"></div>{t("More")}</div>'
     )
     return (
         '<div class="heat-scroll">'
@@ -106,7 +107,7 @@ def _hbars(rows):
 
 def dashboard(books, pages_by_day):
     if not books:
-        st.info("Add and finish a few books and your reading stats will show up here.")
+        st.info(t("Add and finish a few books and your reading stats will show up here."))
         return
 
     s = compute_stats(books, pages_by_day)
@@ -115,29 +116,29 @@ def dashboard(books, pages_by_day):
     today = date.today()
     year_pages = sum(v for d, v in s["daily"].items() if 0 <= (today - d).days < 365)
     note = (
-        f"{year_pages:,} pages in the last year"
-        if year_pages else "Update your progress on a book and today gets its first square."
+        t("{n} pages in the last year", n=f"{year_pages:,}")
+        if year_pages else t("Update your progress on a book and today gets its first square.")
     )
     st.markdown(
-        _panel("Reading activity", _heatmap(s["daily"]), note),
+        _panel(t("Reading activity"), _heatmap(s["daily"]), note),
         unsafe_allow_html=True,
     )
 
     c1, c2 = st.columns(2)
     with c1:
         st.markdown(
-            _panel("Books finished per month", _vbars(s["monthly"])),
+            _panel(t("Books finished per month"), _vbars(s["monthly"])),
             unsafe_allow_html=True,
         )
     with c2:
         st.markdown(
-            _panel("My ratings", _hbars(s["rating_rows"])),
+            _panel(t("My ratings"), _hbars(s["rating_rows"])),
             unsafe_allow_html=True,
         )
 
     authors = (
         _hbars(s["authors"])
         if s["authors"]
-        else '<div class="panel-note">Finish a few books to see your top authors.</div>'
+        else f'<div class="panel-note">{t("Finish a few books to see your top authors.")}</div>'
     )
-    st.markdown(_panel("Most-read authors", authors), unsafe_allow_html=True)
+    st.markdown(_panel(t("Most-read authors"), authors), unsafe_allow_html=True)

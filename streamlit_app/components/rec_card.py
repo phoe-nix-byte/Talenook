@@ -1,6 +1,8 @@
 import streamlit as st
 
 from services import db
+from services.i18n import t
+
 from components.common import cover
 
 
@@ -15,12 +17,12 @@ def rec_card(book):
 
         with c2:
             st.markdown(f"**{book['title']}**")
-            st.caption(book["author"] or "Unknown author")
-            st.caption(f"Similar to: {book['reason']}")
+            st.caption(book["author"] or t("Unknown author"))
+            st.caption(t("Similar to: {title}", title=book["reason"]))
 
-            if st.button("＋ Want to read", key=f"rec_add_{book['olid']}"):
+            if st.button(f"＋ {t('Want to read')}", key=f"rec_add_{book['olid']}"):
                 db.add_book(book, "Want to read")
-                st.session_state["flash"] = (
-                    f"Added “{book['title']}” to Want to read"
+                st.session_state["flash"] = t(
+                    "Added “{title}” to {shelf}", title=book["title"], shelf=t("Want to read")
                 )
                 st.rerun()

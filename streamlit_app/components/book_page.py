@@ -2,10 +2,12 @@ import html
 
 import streamlit as st
 
-from components.common import stars, rating_label
+from components.common import stars
 from components.star_input import star_input
+
 from services import db
 from services.book_details import get_description
+from services.i18n import t
 from services.ratings import public_rating
 
 ICONS = {"Want to read": "🔖", "Reading": "📖", "Read": "✅", "Not for me": "🙅"}
@@ -20,19 +22,22 @@ def close_book():
     st.session_state["open_book"] = None
 
 
-@st.dialog("Choose a shelf")
 def shelf_dialog(book):
     """Pop-up listing every shelf; the current one is marked."""
+    st.dialog(t("Choose a shelf"))(_shelf_choices)(book)
+
+
+def _shelf_choices(book):
     for status in db.STATUSES:
         current = status == book["status"]
         if st.button(
-            f"{ICONS.get(status, '')} {status}" + ("  ✓" if current else ""),
+            f"{ICONS.get(status, '')} {t(status)}" + ("  ✓" if current else ""),
             key=f"dlg_{status}",
             use_container_width=True,
             disabled=current,
         ):
             _save(book, status=status)
-            st.session_state["flash"] = f"Moved to {status}"
+            st.session_state["flash"] = t("Moved to {shelf}", shelf=t(status))
             st.rerun()
 
 
@@ -52,7 +57,7 @@ def book_page(book):
             close_book()
             st.rerun()
 
-    st.button("← Back", key="book_page_back", on_click=close_book)
+    st.button(t("← Back"), key="book_page_back", on_click=close_book)
 
     # ---- Cover banner ----
     if book["cover_url"]:
@@ -65,27 +70,31 @@ def book_page(book):
     meta = " · ".join(
         x for x in [
             str(book["year"]) if book.get("year") else "",
-            f"{book['pages']} pages" if book.get("pages") else "",
+            t("{n} pages", n=book["pages"]) if book.get("pages") else "",
         ] if x
     )
     st.markdown(
         f'<div class="bp-title">{html.escape(book["title"])}</div>'
-        f'<div class="bp-author">by {html.escape(book["author"] or "Unknown author")}</div>'
+        f'<div class="bp-author">{t("by {author}", author=html.escape(book["author"] or t("Unknown author")))}</div>'
         + (f'<div class="bp-meta">{meta}</div>' if meta else ""),
         unsafe_allow_html=True,
     )
 
     # ---- Public rating ----
-    with st.spinner("Loading ratings..."):
+    with st.spinner(t("Loading ratings...")):
         rating = public_rating(book["olid"], book["title"], book["author"])
     if rating:
         n = rating["count"]
         line = (
             f'{stars(rating["average"])} <b>{rating["average"]:.2f}</b> · '
-            f'{n:,} rating{"s" if n != 1 else ""} on {rating["source"]}'
+            + t(
+                "{n} ratings on {source}" if n != 1 else "{n} rating on {source}",
+                n=f"{n:,}",
+                source=rating["source"],
+            )
         )
     else:
-        line = "No public ratings yet"
+        line = t("No public ratings yet")
     st.markdown(f'<div class="bp-rating">{line}</div>', unsafe_allow_html=True)
 
     st.markdown('<hr class="bp-rule">', unsafe_allow_html=True)
@@ -95,7 +104,7 @@ def book_page(book):
         _, mid, _ = st.columns([1, 2, 1])
         with mid:
             if st.button(
-                f"{ICONS.get(book['status'], '')} {book['status']}  ▾",
+                f"{ICONS.get(book['status'], '')} {t(book['status'])}  ▾",
                 key="bp_shelf_btn",
                 use_container_width=True,
             ):
@@ -108,16 +117,16 @@ def book_page(book):
             _save(book, rating=float(picked))
             st.rerun()
         st.markdown(
-            f'<div class="bp-yours">Your rating: {rating_label(current) if current else "not rated yet"}</div>',
+                        f'<div class="bp-yours">{t("Your rating: {r}", r=f"{current:g} ★" if current else t("not rated yet"))}</div>',
             unsafe_allow_html=True,
         )
         st.markdown('<hr class="bp-rule">', unsafe_allow_html=True)
 
     # ---- Description ----
-    st.markdown("#### About this book")
-    with st.spinner("Loading description..."):
+    st.markdown(f"#### {t('About this book')}")
+    with st.spinner(t("Loading description...")):
         description = get_description(book)
     if description:
         st.markdown(description.replace("$", "\\$"))
     else:
-        st.caption("No description available for this book.")
+        st.caption(t("No description available for this book."))

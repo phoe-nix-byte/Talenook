@@ -2,6 +2,8 @@
 import streamlit as st
 
 from services import db
+from services.i18n import t
+
 from components.common import cover, stars
 from components.star_input import star_input
 from components.book_page import open_book
@@ -21,7 +23,7 @@ def book_card(book):
 
         with c2:
             st.markdown(f"**{book['title']}**")
-            st.caption(book["author"] or "Unknown author")
+            st.caption(book["author"] or t("Unknown author"))
 
             # -----------------------------------
             # READING STATUS
@@ -45,19 +47,19 @@ def book_card(book):
                     st.progress(progress / 100)
 
                     st.caption(
-                        f"📖 {current_page} / {total_pages} pages · "
-                        f"{progress}% complete"
+                        t("📖 {cur} / {total} pages · {pct}% complete",
+                          cur=current_page, total=total_pages, pct=progress)
                     )
 
                     st.caption(
-                        f"{total_pages - current_page} pages remaining"
+                        t("{n} pages remaining", n=total_pages - current_page)
                     )
 
                     # UPDATE READING PROGRESS
                     with st.form(f"progress_{book['id']}"):
 
                         new_page = st.number_input(
-                            "Currently on page",
+                            t("Currently on page"),
                             min_value=0,
                             max_value=total_pages,
                             value=current_page,
@@ -65,7 +67,7 @@ def book_card(book):
                         )
 
                         update = st.form_submit_button(
-                            "Update progress",
+                            t("Update progress"),
                             # use_container_width=True,
                         )
 
@@ -79,12 +81,12 @@ def book_card(book):
                                 book["notes"],
                             )
 
-                            st.toast("Reading progress updated! 📚")
+                            st.toast(t("Reading progress updated! 📚"))
                             st.rerun()
 
                 else:
                     st.info(
-                        "Add the total page count to track your progress."
+                        t("Add the total page count to track your progress.")
                     )
 
             # -----------------------------------
@@ -99,14 +101,14 @@ def book_card(book):
                 )
 
                 if book["finished_on"]:
-                    st.caption(f"Finished {book['finished_on']}")
+                    st.caption(t("Finished {date}", date=book["finished_on"]))
 
             # -----------------------------------
             # WANT TO READ
             # -----------------------------------
 
             elif book["pages"]:
-                st.caption(f"{book['pages']} pages")
+                st.caption(t("{n} pages", n=book["pages"]))
 
                 # -----------------------------------
         # EDIT BOOK DETAILS
@@ -122,9 +124,9 @@ def book_card(book):
             st.session_state[key] = not st.session_state.get(key, False)
 
         st.button(
-            "Close update / rate / notes"
+            t("Close update / rate / notes")
             if st.session_state[expander_key]
-            else "Update / rate / notes",
+            else t("Update / rate / notes"),
             key=f"toggle_editor_{book['id']}",
             on_click=toggle_editor,
             args=(expander_key,),
@@ -145,7 +147,7 @@ def book_card(book):
                     )
 
                 # STAR RATING
-                st.caption("Your rating")
+                st.caption(t("Your rating"))
                 picked = star_input(
                     st.session_state[rating_key], key=widget_key, size=26, align="left"
                 )
@@ -157,17 +159,18 @@ def book_card(book):
                 with st.form(f"book_edit_form_{book['id']}"):
 
                     status = st.selectbox(
-                        "Shelf",
+                        t("Shelf"),
                         db.STATUSES,
+                        format_func=t,
                         index=db.STATUSES.index(book["status"]),
                     )
 
                     st.caption(
-                        f"Total pages: {book['pages'] or 'Unavailable'}"
+                        t("Total pages: {n}", n=book["pages"] or t("Unavailable"))
                     )
 
                     notes = st.text_area(
-                        "Notes",
+                        t("Notes"),
                         value=book["notes"] or "",
                     )
 
@@ -175,7 +178,7 @@ def book_card(book):
 
                     # SAVE
                     if save.form_submit_button(
-                        "Save",
+                        t("Save"),
                         use_container_width=True,
                     ):
 
@@ -191,12 +194,12 @@ def book_card(book):
                         # CLOSE EDITOR IMMEDIATELY
                         st.session_state[expander_key] = False
 
-                        st.toast("Book updated!")
+                        st.toast(t("Book updated!"))
                         st.rerun()
 
                     # REMOVE
                     if remove.form_submit_button(
-                        "Remove",
+                        t("Remove"),
                         use_container_width=True,
                     ):
 
