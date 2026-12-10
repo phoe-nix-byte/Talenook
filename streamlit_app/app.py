@@ -132,7 +132,9 @@ def add_from_search(book, status, slug):
     db.add_book(book, status)
     counter = f"shelfadd_n_{slug}"
     st.session_state[counter] = st.session_state.get(counter, 0) + 1
-    st.session_state["flash"] = f"Added “{book['title']}” to {t(status)}"
+    st.session_state["flash"] = t(
+        "Added “{title}” to {shelf}", title=book["title"], shelf=t(status)
+    )
 
 
 def add_to_shelf(status, owned):
@@ -155,7 +157,7 @@ def add_to_shelf(status, owned):
         results = []
 
     if not results:
-        st.caption("No books found. Try another title or author.")
+        st.caption(t("No books found. Try another title or author."))
         return
 
     search_dropdown(
@@ -269,8 +271,18 @@ def shelf_tab():
 # -----------------------------------
 
 @st.cache_data(ttl=600, show_spinner=False)
+def _cached_search(term):
+    results = search_books(term)
+    if not results:
+        raise LookupError  # don't remember "nothing found"
+    return results
+
+
 def cached_search(term):
-    return search_books(term)
+    try:
+        return _cached_search(term)
+    except LookupError:
+        return []
 
 def pick_book(book):
     st.session_state["selected_book"] = book
@@ -331,7 +343,7 @@ def recs_tab():
         return
 
     owned = {b["olid"] for b in books}
-    
+
     with st.spinner(t("Finding books you might like...")):
         all_recs = cached_recommendations(profile)
     recs = [
@@ -372,13 +384,21 @@ with st.popover("", icon=":material/settings:", key="theme_btn"):
     )
     st.toggle(t("Dark mode"), key="dark_mode")
 
-st.markdown(
-    f'<div class="app-title">'
-    f'<img class="app-logo" src="{icon_uri("iconOnly_Transparent.png")}" alt="" '
-    f'style="height:1em; width:auto;">'
-    f"{APP_NAME}</div>",
-    unsafe_allow_html=True,
-)
+def go_home():
+    for k in ("open_book", "open_shelf", "selected_book"):
+        st.session_state.pop(k, None)
+    st.session_state["main_tabs"] = t("📚 My Bookshelf")
+
+
+with st.container(key="home_title"):
+    st.button(" ", key="home_btn", on_click=go_home)
+    st.markdown(
+        f'<div class="app-title">'
+        f'<img class="app-logo" src="{icon_uri("iconOnly_Transparent.png")}" alt="" '
+        f'style="height:1em; width:auto;">'
+        f"{APP_NAME}</div>",
+        unsafe_allow_html=True,
+    )
 
 st.markdown(
     '<div class="app-subtitle">'
@@ -392,7 +412,7 @@ tab_shelf, tab_search, tab_recs, tab_dash = st.tabs([
     t("🔎 Search books"),
     t("✨ For you"),
     t("📊 Dashboard"),
-])
+], key="main_tabs", on_change="rerun")
 
 with tab_shelf:
     shelf_tab()
