@@ -1,33 +1,37 @@
-name: CI                        # label shown in the Actions tab
+name: CI
 
-on:                             # WHEN to run
+on:
   push:
-    branches: [main]            # every push to main
-  pull_request:                 # and every pull request
+    branches: [main]
+  pull_request:
+  workflow_dispatch:            # adds a "Run workflow" button
 
 jobs:
-  test:                         # a job named "test"
-    runs-on: ubuntu-latest      # WHERE: a fresh Linux machine
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
-        working-directory: streamlit_app   # run commands inside this folder
+        working-directory: streamlit_app
+    env:
+      # CPU-only PyTorch: ~200 MB instead of multi-GB GPU build
+      PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
     steps:
-      - uses: actions/checkout@v4          # copies your repo onto the machine
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5      # installs Python 3.11
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip                        # reuse downloads between runs
+          cache: pip
           cache-dependency-path: streamlit_app/requirements.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
 
       - name: Check the code compiles
-        run: python -m compileall -q .
-
-      - name: Install pytest
-        run: python -m pip install pytest
+        run: python -m compileall -q -x '/(\.venv|venv|\.git)/' .
 
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q tests
