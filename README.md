@@ -2,7 +2,7 @@
 
 *Your reading journey, at your own pace. No pressure. Just stories.*
 
-Booknest is a personal reading tracker built with [Streamlit](https://streamlit.io).
+Booknest is a personal reading tracker built with [Streamlit](https://streamlit.io) and [Flutter](https://flutter.dev/).
 Find books, put them on your shelves, track your progress, rate what you read,
 and see your reading stats, in English or Korean, in light or dark mode.
 
@@ -11,7 +11,7 @@ and see your reading stats, in English or Korean, in light or dark mode.
 ## ✨ Features
 
 ### 📚 My Bookshelf
-- **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🙅 Not for me (취향 아님).
+- **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🚫 Not for me.
   "Not for me" is a gentle place for books you put down, so nobody feels discouraged.
 - **Currently reading** cards with a progress bar and an *Update progress / shelf* shortcut.
 - **Search your shelves:** a live dropdown that finds books you've already added and shows
