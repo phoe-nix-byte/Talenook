@@ -373,19 +373,17 @@ def search_tab():
 def cached_recommendations(profile):
     return recommend(profile)
 
-
 def recs_tab():
     books = db.list_books()
     profile = taste_profile(books)
 
     if not profile:
-        st.info(t("Rate a few books you've read (4★ or higher) and picks for you will show up here."))
+        st.info(t("Rate a few books you've read and picks for you will show up here."))
         return
 
     owned = {b["olid"] for b in books}
-
     with st.spinner(t("Finding books you might like...")):
-        all_recs = cached_recommendations(profile)
+        all_recs, info = cached_recommendations(profile)
     recs = [
         b for b in all_recs
         if b["olid"] not in owned
@@ -396,7 +394,29 @@ def recs_tab():
         st.button(t("Try again"), on_click=cached_recommendations.clear)
         return
 
-    st.caption(t("Picked from the subjects of books you've enjoyed."))
+    if info["mode"] == "model":
+        st.caption(t(
+            "Ranked by a model trained on your {n} ratings (typical error ±{mae:.1f}★).",
+            n=info["n_rated"], mae=info["loo_mae"],
+        ))
+    elif info["n_rated"] < info["min_ratings"]:
+        st.caption(t(
+            "Ranked by similarity to books you've rated. Rate {k} more to see predicted ratings.",
+            k=info["min_ratings"] - info["n_rated"],
+        ))
+    else:
+        st.caption(t("Ranked by similarity. Predicted ratings appear once they beat a simple guess."))
+
+    if "loo_mae" in info:
+        with st.expander(t("Model details")):
+            st.caption(t(
+                "Ridge regression on 384-dim text embeddings · {n} rated books · α = {alpha:.3g}",
+                n=info["n_rated"], alpha=info["alpha"],
+            ))
+            st.caption(t(
+                "Leave-one-out error: {mae:.2f}★ (always guessing your average: {base:.2f}★)",
+                mae=info["loo_mae"], base=info["baseline_mae"],
+            ))
 
     for i in range(0, len(recs), 2):
         cols = st.columns(2)

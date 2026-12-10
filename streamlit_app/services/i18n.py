@@ -105,11 +105,28 @@ KO = {
     # For you
     "Finding books you might like...": "좋아할 만한 책을 찾는 중...",
     "Rate a few books you've read (4★ or higher) and picks for you will show up here.":
-        "읽은 책 몇 권에 평점을 주면(4★ 이상) 여기에 추천이 나타나요.",
+    "읽은 책 몇 권에 평점을 주면(4★ 이상) 여기에 추천이 나타나요.",
     "No new recommendations right now.": "지금은 새 추천이 없어요.",
     "Try again": "다시 시도",
     "Picked from the subjects of books you've enjoyed.": "재미있게 읽은 책의 주제를 바탕으로 골랐어요.",
     "Similar to: {title}": "비슷한 책: {title}",
+
+    # For you (ML recommendations)
+    "Rate a few books you've read and picks for you will show up here.":
+    "읽은 책 몇 권에 평점을 주면 여기에 추천이 나타나요.",
+    "You'd rate it: **★ {stars:.1f}**": "예상 평점: **★ {stars:.1f}**",
+    "Ranked by a model trained on your {n} ratings (typical error ±{mae:.1f}★).":
+    "내 평점 {n}개로 학습한 모델로 순위를 매겼어요 (평균 오차 ±{mae:.1f}★).",
+    "Ranked by similarity to books you've rated. Rate {k} more to see predicted ratings.":
+    "평점을 준 책과 비슷한 순서로 골랐어요. {k}권 더 평가하면 예상 평점이 보여요.",
+    "Ranked by similarity. Predicted ratings appear once they beat a simple guess.":
+    "비슷한 순서로 골랐어요. 예상 평점은 단순 추정보다 정확해지면 나타나요.",
+    "Model details": "모델 정보",
+    "Ridge regression on 384-dim text embeddings · {n} rated books · α = {alpha:.3g}":
+    "Ridge regression on 384-dim text embeddings · rated books {n}권 · α = {alpha:.3g}",
+    "Leave-one-out error: {mae:.2f}★ (always guessing your average: {base:.2f}★)":
+    "Leave-one-out 오차: {mae:.2f}★ (항상 평균으로 추정할 때: {base:.2f}★)",
+
 
     # Dashboard
     "Books read": "읽은 책",
