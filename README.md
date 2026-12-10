@@ -11,8 +11,8 @@ and see your reading stats, in English or Korean, in light or dark mode.
 ## ✨ Features
 
 ### 📚 My Bookshelf
-- **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🙅 Not for me (취향 아님).
-  "Not for me" is a gentle place for books you put down, so nobody feels discouraged.
+- **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🚫 Not for me.
+  ("Not for me" is a gentle place for books you put down, so nobody feels discouraged.)
 - **Currently reading** cards with a progress bar and an *Update progress / shelf* shortcut.
 - **Search your shelves:** a live dropdown that finds books you've already added and shows
   which shelf each one is on.
