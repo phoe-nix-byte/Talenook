@@ -415,6 +415,27 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 .dd-author { font-size: 0.85rem; color: var(--muted); }
 .dd-action { text-align: right; font-size: 0.85rem; color: var(--primary); font-weight: 600; }
 
+.st-key-home_title {
+    position: relative;
+    width: fit-content !important;
+}
+.st-key-home_btn {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    z-index: 2;
+}
+.st-key-home_btn .stButton,
+.st-key-home_btn button {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    opacity: 0;
+    cursor: pointer;
+}
+
 /* ---------- 7. Splash screen ---------- */
 .splash {
     position: fixed;
