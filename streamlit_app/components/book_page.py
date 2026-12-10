@@ -1,14 +1,14 @@
 import html
 
 import streamlit as st
-from streamlit_star_rating import st_star_rating
 
-from components.common import stars
+from components.common import stars, rating_label
+from components.star_input import star_input
 from services import db
 from services.book_details import get_description
 from services.ratings import public_rating
 
-ICONS = {"Want to read": "🔖", "Reading": "📖", "Read": "✅", "Not for me": "🚫"}
+ICONS = {"Want to read": "🔖", "Reading": "📖", "Read": "✅", "Not for me": "🙅"}
 
 
 def open_book(book):
@@ -18,13 +18,6 @@ def open_book(book):
 
 def close_book():
     st.session_state["open_book"] = None
-
-
-STAR_CSS = """
-html, body, #root { background: transparent !important; }
-h3 { display: none; }
-div[style*="flex-direction"] { align-items: center !important; }
-"""
 
 
 @st.dialog("Choose a shelf")
@@ -108,22 +101,14 @@ def book_page(book):
             ):
                 shelf_dialog(book)
 
-        # ---- Your rating (centered) ----
-        current = int(float(book["rating"] or 0))
-        picked = st_star_rating(
-            label="",
-            maxValue=5,
-            defaultValue=current,
-            size=32,
-            dark_theme=st.session_state.get("dark_mode", False),
-            customCSS=STAR_CSS,
-            key=f"bp_rating_{book['id']}",
-        )
-        if picked is not None and int(picked) != current:
+        # ---- Your rating: hover and click the stars ----
+        current = float(book["rating"] or 0)
+        picked = star_input(current, key=f"bp_rating_{book['id']}", size=36)
+        if picked is not None and picked != current:
             _save(book, rating=float(picked))
             st.rerun()
         st.markdown(
-            f'<div class="bp-yours">Your rating: {current if current else "not rated yet"}</div>',
+            f'<div class="bp-yours">Your rating: {rating_label(current) if current else "not rated yet"}</div>',
             unsafe_allow_html=True,
         )
         st.markdown('<hr class="bp-rule">', unsafe_allow_html=True)

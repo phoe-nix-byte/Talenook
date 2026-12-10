@@ -58,6 +58,19 @@
     border-radius: 10px;
 }
 
+.star-meter {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+}
+.star-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
 .stars {
     color: var(--accent);
     letter-spacing: 2px;
@@ -301,7 +314,8 @@ div[data-testid="stFormSubmitButton"] > button:hover {
 .bp-meta { font-size: 0.9rem; margin-top: 2px; }
 .bp-rating { margin-top: 10px; }
 .bp-rating b { color: var(--ink); }
-.bp-yours { margin-top: -12px; }
+.bp-yours { margin-top: -8px; }
+.bp-mystars { text-align: center; font-size: 2.2rem; line-height: 1.2; }
 .bp-rule {
     margin: 14px 0 !important;
     border: none !important;
