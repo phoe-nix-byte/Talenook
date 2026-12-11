@@ -31,7 +31,7 @@ BASE_DIR = Path(__file__).parent
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon=Image.open(BASE_DIR / "assets" / "images" / "iconOnly_transparent.png"),
+    page_icon=Image.open(BASE_DIR / "assets" / "images" / "talenook" / "iconOnly_transparent.png"),
     layout="wide",
 )
 
@@ -394,7 +394,7 @@ with st.container(key="home_title"):
     st.button(" ", key="home_btn", on_click=go_home)
     st.markdown(
         f'<div class="app-title">'
-        f'<img class="app-logo" src="{icon_uri("iconOnly_Transparent.png")}" alt="" '
+        f'<img class="app-logo" src="{icon_uri("talenook/iconOnly_transparent.png")}" alt="" '
         f'style="height:1em; width:auto;">'
         f"{APP_NAME}</div>",
         unsafe_allow_html=True,
