@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/shelf_add_bar.dart';
 import 'book_page.dart';
 
 /// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
@@ -194,6 +196,8 @@ class _BookshelfTabState extends State<BookshelfTab> {
           '${_icons[shelf]} $shelf',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
+        const SizedBox(height: 12),
+        ShelfAddBar(shelf: shelf, onAdded: _load),
         const SizedBox(height: 12),
         if (books.isEmpty) const Text('No books on this shelf yet.'),
         for (final item in books)
