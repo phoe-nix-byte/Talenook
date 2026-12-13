@@ -208,6 +208,8 @@ class _BookNotesSectionState extends State<BookNotesSection> {
               SizedBox(width: 110, child: _pageField(_page)),
               const Spacer(),
               FilledButton.icon(
+                // The app theme makes buttons full width; not in a row.
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: _busy || _body.text.trim().isEmpty ? null : _add,
                 icon: const Icon(Icons.add),
                 label: Text(tr(context, 'Add note')),
@@ -231,7 +233,12 @@ Widget _pageField(TextEditingController controller) {
         isDense: true,
         prefixText: 'p. ',
         hintText: tr(context, 'Page'),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
       ),
     ),
   );
@@ -371,6 +378,7 @@ class _NoteEditorState extends State<_NoteEditor> {
               ),
               const SizedBox(width: 4),
               FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: widget.busy || _body.text.trim().isEmpty
                     ? null
                     : () => widget.onSave(
