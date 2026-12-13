@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 class AppColors {
   AppColors._();
 
+  // ---------- Light mode ----------
+
   /// Buttons, links, app bar title, selected items.
   static const primary = Color(0xFF5B3A29);
 
@@ -19,4 +21,12 @@ class AppColors {
 
   /// Text and icons drawn on top of [primary] (e.g. a filled button's label).
   static const onPrimary = Color(0xFFFFFFFF);
+
+  // ---------- Dark mode ----------
+
+  static const darkPrimary = Color(0xFFD9A77C);
+  static const darkBackground = Color(0xFF1C1A17);
+  static const darkSurface = Color(0xFF2A2621);
+  static const darkText = Color(0xFFEFE8DC);
+  static const darkOnPrimary = Color(0xFF2B1A10);
 }

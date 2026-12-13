@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/tr.dart';
+
 import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
@@ -57,7 +59,7 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
       if (!mounted || query != _controller.text.trim()) return;
       setState(() => _results = results.take(6).toList());
     } catch (error) {
-      _showMessage('Search failed: $error');
+      _showMessage('${tr(context, 'Search failed:')} $error');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -66,10 +68,14 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
   Future<void> _add(Book book) async {
     try {
       final added = await _shelves.addBook(book, widget.shelf);
+      if (!mounted) return;
       _showMessage(
         added
-            ? 'Added "${book.title}" to ${widget.shelf}.'
-            : 'This book is already on one of your shelves.',
+            ? trf(context, 'Added "{title}" to {shelf}.', {
+                'title': book.title,
+                'shelf': tr(context, widget.shelf),
+              })
+            : tr(context, 'This book is already on one of your shelves.'),
       );
       if (added) {
         _controller.clear();
@@ -77,7 +83,8 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
         widget.onAdded();
       }
     } catch (error) {
-      _showMessage('Could not add the book: $error');
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not add the book:')} $error');
     }
   }
 
@@ -99,11 +106,13 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.add),
-            hintText: 'Add a book to ${widget.shelf}',
+            hintText: trf(context, 'Add a book to {shelf}', {
+              'shelf': tr(context, widget.shelf),
+            }),
             suffixIcon: _controller.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Clear',
+                    tooltip: tr(context, 'Clear'),
                     icon: const Icon(Icons.close),
                     onPressed: () {
                       _controller.clear();

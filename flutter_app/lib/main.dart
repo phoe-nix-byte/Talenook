@@ -3,7 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
-
+import 'l10n/tr.dart';
+import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
 
 // These come from supabase.env.json when you run:
@@ -22,11 +23,23 @@ class TalenookApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TALENOOK',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      home: AuthGate(),
+    // Rebuilds the app when you switch dark mode or language in Settings.
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        AppSettings.themeMode,
+        AppSettings.language,
+      ]),
+      builder: (context, _) => MaterialApp(
+        title: 'Talenook',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: AppSettings.themeMode.value,
+        // Makes tr(context, ...) work on every screen.
+        builder: (context, child) =>
+            Translations(language: AppSettings.language.value, child: child!),
+        home: const AuthGate(),
+      ),
     );
   }
 }

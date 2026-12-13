@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/tr.dart';
+
 import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
-import '../widgets/shelf_add_bar.dart';
 import 'book_page.dart';
 
 /// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
@@ -76,10 +77,14 @@ class _BookshelfTabState extends State<BookshelfTab> {
   Future<void> _move(ShelfBook item, String shelf) async {
     try {
       await _service.moveBook(item, shelf);
-      _showMessage('Moved to $shelf.');
+      if (!mounted) return;
+      _showMessage(
+        trf(context, 'Moved to {shelf}.', {'shelf': tr(context, shelf)}),
+      );
       await _load();
     } catch (error) {
-      _showMessage('Could not move the book: $error');
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not move the book:')} $error');
     }
   }
 
@@ -88,17 +93,22 @@ class _BookshelfTabState extends State<BookshelfTab> {
       await _service.rateBook(item, rating);
       await _load();
     } catch (error) {
-      _showMessage('Could not save the rating: $error');
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not save the rating:')} $error');
     }
   }
 
   Future<void> _remove(ShelfBook item) async {
     try {
       await _service.removeBook(item);
-      _showMessage('Removed "${item.book.title}".');
+      if (!mounted) return;
+      _showMessage(
+        trf(context, 'Removed "{title}".', {'title': item.book.title}),
+      );
       await _load();
     } catch (error) {
-      _showMessage('Could not remove the book: $error');
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not remove the book:')} $error');
     }
   }
 
@@ -118,10 +128,10 @@ class _BookshelfTabState extends State<BookshelfTab> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Could not load your bookshelf.\n$_error',
+              '${tr(context, 'Could not load your bookshelf.')}\n$_error',
               textAlign: TextAlign.center,
             ),
-            TextButton(onPressed: _load, child: const Text('Try again')),
+            TextButton(onPressed: _load, child: Text(tr(context, 'Try again'))),
           ],
         ),
       );
@@ -138,10 +148,13 @@ class _BookshelfTabState extends State<BookshelfTab> {
       padding: const EdgeInsets.all(16),
       children: [
         if (_books.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 16),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
             child: Text(
-              'Your bookshelf is empty. Use Search to add your first book.',
+              tr(
+                context,
+                'Your bookshelf is empty. Use Search to add your first book.',
+              ),
             ),
           ),
         for (final shelf in ShelfService.shelves)
@@ -151,11 +164,11 @@ class _BookshelfTabState extends State<BookshelfTab> {
               return Card(
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(12),
-                  title: Text('${_icons[shelf]} $shelf'),
+                  title: Text('${_icons[shelf]} ${tr(context, shelf)}'),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: books.isEmpty
-                        ? const Text('No books yet')
+                        ? Text(tr(context, 'No books yet'))
                         : Row(
                             children: [
                               for (final item in books.take(4))
@@ -189,17 +202,17 @@ class _BookshelfTabState extends State<BookshelfTab> {
           child: TextButton.icon(
             onPressed: () => setState(() => _openShelf = null),
             icon: const Icon(Icons.arrow_back),
-            label: const Text('All shelves'),
+            label: Text(tr(context, 'All shelves')),
           ),
         ),
         Text(
-          '${_icons[shelf]} $shelf',
+          '${_icons[shelf]} ${tr(context, shelf)}',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 12),
         ShelfAddBar(shelf: shelf, onAdded: _load),
         const SizedBox(height: 12),
-        if (books.isEmpty) const Text('No books on this shelf yet.'),
+        if (books.isEmpty) Text(tr(context, 'No books on this shelf yet.')),
         for (final item in books)
           Card(
             child: ListTile(
@@ -220,7 +233,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
                 ],
               ),
               trailing: PopupMenuButton<String>(
-                tooltip: 'Move or remove',
+                tooltip: tr(context, 'Move or remove'),
                 onSelected: (choice) =>
                     choice == 'remove' ? _remove(item) : _move(item, choice),
                 itemBuilder: (context) => [
@@ -228,10 +241,17 @@ class _BookshelfTabState extends State<BookshelfTab> {
                     if (other != shelf)
                       PopupMenuItem(
                         value: other,
-                        child: Text('Move to ${_icons[other]} $other'),
+                        child: Text(
+                          trf(context, 'Move to {shelf}', {
+                            'shelf': '${_icons[other]} ${tr(context, other)}',
+                          }),
+                        ),
                       ),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  PopupMenuItem(
+                    value: 'remove',
+                    child: Text(tr(context, 'Remove')),
+                  ),
                 ],
               ),
             ),
