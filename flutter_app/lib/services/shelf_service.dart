@@ -126,6 +126,11 @@ class ShelfService {
     await _db.from('user_books').update({'rating': rating}).eq('id', item.id);
   }
 
+  /// Saves your one-line note (a quote or thought you loved). '' clears it.
+  Future<void> saveNote(ShelfBook item, String note) async {
+    await _db.from('user_books').update({'notes': note.trim()}).eq('id', item.id);
+  }
+
   Future<void> removeBook(ShelfBook item) async {
     await _db.from('user_books').delete().eq('id', item.id);
   }

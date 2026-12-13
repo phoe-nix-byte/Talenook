@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/tr.dart';
+
 import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
@@ -80,7 +82,9 @@ class _SearchTabState extends State<SearchTab> {
       if (!mounted || query != _controller.text.trim()) return;
       setState(() => _results = results);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Search failed: $error');
+      if (mounted) {
+        setState(() => _error = '${tr(context, 'Search failed:')} $error');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -99,13 +103,13 @@ class _SearchTabState extends State<SearchTab> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              subtitle: const Text('Add to shelf'),
+              subtitle: Text(tr(context, 'Add to shelf')),
             ),
             for (final shelf in ShelfService.shelves)
               if (shelf != 'Not for me')
                 ListTile(
                   leading: const Icon(Icons.bookmark_add_outlined),
-                  title: Text(shelf),
+                  title: Text(tr(context, shelf)),
                   onTap: () => Navigator.pop(context, shelf),
                 ),
           ],
@@ -116,12 +120,16 @@ class _SearchTabState extends State<SearchTab> {
 
     try {
       final added = await _shelves.addBook(book, shelf);
+      if (!mounted) return;
       if (added) setState(() => _onShelf.add(book.id));
       _showMessage(
-        added ? 'Added to $shelf.' : 'This book is already on a shelf.',
+        added
+            ? trf(context, 'Added to {shelf}.', {'shelf': tr(context, shelf)})
+            : tr(context, 'This book is already on one of your shelves.'),
       );
     } catch (error) {
-      _showMessage('Could not add the book: $error');
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not add the book:')} $error');
     }
   }
 
@@ -143,9 +151,9 @@ class _SearchTabState extends State<SearchTab> {
             onChanged: _onTyping,
             onSubmitted: _run,
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Search by title or author',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: tr(context, 'Search by title or author'),
             ),
           ),
         ),
@@ -172,12 +180,12 @@ class _SearchTabState extends State<SearchTab> {
                     ].join(' · '),
                   ),
                   trailing: onShelf
-                      ? const Icon(
+                      ? Icon(
                           Icons.check_circle,
-                          semanticLabel: 'On a shelf',
+                          semanticLabel: tr(context, 'On a shelf'),
                         )
                       : IconButton(
-                          tooltip: 'Add to shelf',
+                          tooltip: tr(context, 'Add to shelf'),
                           icon: const Icon(Icons.add_circle_outline),
                           onPressed: () => _chooseShelf(book),
                         ),
