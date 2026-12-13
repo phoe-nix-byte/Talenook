@@ -126,9 +126,31 @@ class ShelfService {
     await _db.from('user_books').update({'rating': rating}).eq('id', item.id);
   }
 
+  /// Saves the page you're on. Also logs the pages read today, which the
+  /// Dashboard will use for streaks and stats later.
+  Future<void> updateProgress(ShelfBook item, int page) async {
+    final pages = item.book.pages;
+    final newPage = pages > 0 ? page.clamp(0, pages) : page.clamp(0, 100000);
+    await _db
+        .from('user_books')
+        .update({'pages_read': newPage})
+        .eq('id', item.id);
+    final read = newPage - item.pagesRead;
+    if (read != 0) {
+      await _db.from('reading_logs').insert({
+        'user_id': _userId,
+        'user_book_id': item.id,
+        'pages': read,
+      });
+    }
+  }
+
   /// Saves your one-line note (a quote or thought you loved). '' clears it.
   Future<void> saveNote(ShelfBook item, String note) async {
-    await _db.from('user_books').update({'notes': note.trim()}).eq('id', item.id);
+    await _db
+        .from('user_books')
+        .update({'notes': note.trim()})
+        .eq('id', item.id);
   }
 
   Future<void> removeBook(ShelfBook item) async {

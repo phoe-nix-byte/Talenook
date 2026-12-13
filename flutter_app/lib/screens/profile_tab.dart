@@ -219,19 +219,6 @@ class _ProfileTabState extends State<ProfileTab> {
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: _editName,
               ),
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: Text(
-                  '${DateTime.now().year} ${tr(context, 'reading goal')}',
-                ),
-                subtitle: Text(
-                  profile.readingGoal == 0
-                      ? tr(context, 'No goal yet')
-                      : '${profile.readingGoal} ${tr(context, 'books')}',
-                ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: _editGoal,
-              ),
             ],
           ),
         ),

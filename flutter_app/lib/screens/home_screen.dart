@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/tr.dart';
 import '../services/profile_service.dart';
+import '../widgets/talenook_app_bar.dart';
 import 'bookshelf_tab.dart';
 import 'for_you_tab.dart';
 import 'profile_tab.dart';
@@ -20,7 +21,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _titles = ['My Bookshelf', 'Search', 'For you', 'Profile'];
+  static const _titles = ['My Bookshelf', 'Search books', 'For you', 'Profile'];
 
   int _tab = 0;
 
@@ -86,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           NavigationDestination(
             icon: const Icon(Icons.search),
-            label: tr(context, 'Search'),
+            label: tr(context, 'Search books'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.auto_awesome_outlined),
@@ -126,7 +127,8 @@ class _TabNavigator extends StatelessWidget {
         key: navigatorKey,
         onGenerateRoute: (_) => MaterialPageRoute(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(tr(context, title))),
+            // Every tab's first page has the Talenook bar on top.
+            appBar: const TalenookAppBar(),
             body: child,
           ),
         ),
