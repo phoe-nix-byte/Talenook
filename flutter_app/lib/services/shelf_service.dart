@@ -5,12 +5,7 @@ import '../models/shelf_book.dart';
 
 /// Saves books to the signed-in user's shelves (user_books table).
 class ShelfService {
-  static const shelves = [
-    'Want to read',
-    'Reading',
-    'Read',
-    'Not for me',
-  ];
+  static const shelves = ['Want to read', 'Reading', 'Read', 'Not for me'];
 
   final _db = Supabase.instance.client;
 
@@ -87,6 +82,20 @@ class ShelfService {
         .eq('user_id', _userId)
         .order('created_at', ascending: false);
     return rows.map(ShelfBook.fromRow).toList();
+  }
+
+  /// Your shelf entry for this book, or null if it's not on a shelf.
+  Future<ShelfBook?> entryFor(Book book) async {
+    final row = await _db
+        .from('user_books')
+        .select(
+          'id, status, pages_read, rating, notes, started_on, finished_on, '
+          'books!inner(olid, title, author, cover_url, pages, year, description)',
+        )
+        .eq('user_id', _userId)
+        .eq('books.olid', book.id)
+        .maybeSingle();
+    return row == null ? null : ShelfBook.fromRow(row);
   }
 
   /// Moves a book to another shelf and keeps its dates sensible.

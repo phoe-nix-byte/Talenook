@@ -1,14 +1,19 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/star_rating.dart';
+import 'book_page.dart';
 
 /// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
 /// use the ⋮ menu on a book to move it to another shelf or remove it.
 class BookshelfTab extends StatefulWidget {
-  const BookshelfTab({super.key});
+  const BookshelfTab({required this.reset, super.key});
+
+  /// Changes when you tap the My Bookshelf tab: go back to all shelves and reload.
+  final ValueListenable<int> reset;
 
   @override
   State<BookshelfTab> createState() => _BookshelfTabState();
@@ -31,6 +36,26 @@ class _BookshelfTabState extends State<BookshelfTab> {
   @override
   void initState() {
     super.initState();
+    widget.reset.addListener(_onReset);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.reset.removeListener(_onReset);
+    super.dispose();
+  }
+
+  void _onReset() {
+    setState(() => _openShelf = null);
+    _load();
+  }
+
+  /// Opens the book page, then reloads in case you changed the shelf there.
+  Future<void> _openBook(ShelfBook item) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => BookPage(book: item.book)));
     _load();
   }
 
@@ -175,6 +200,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
           Card(
             child: ListTile(
               contentPadding: const EdgeInsets.all(8),
+              onTap: () => _openBook(item),
               leading: BookCover(url: item.book.coverUrl),
               title: Text(item.book.title),
               subtitle: Column(

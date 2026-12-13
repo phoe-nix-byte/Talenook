@@ -5,7 +5,10 @@ import 'bookshelf_tab.dart';
 import 'search_tab.dart';
 
 /// The main page after signing in: a bottom bar with four tabs.
-/// Each tab is a placeholder for now; we'll fill them in one by one.
+///
+/// Each tab has its own page history (its own Navigator), so a book page
+/// opens inside the tab and the bottom bar stays visible. Tapping the tab
+/// you're already on takes you back to that tab's first page.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -14,18 +17,36 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _titles = ['My Bookshelf', 'Search', 'For you', 'Profile'];
+
   int _tab = 0;
 
-  /// Goes up each time you open My Bookshelf, so it reloads and shows
-  /// books you just added in Search.
-  int _bookshelfVersion = 0;
+  /// One page history per tab.
+  final _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
-  static const _titles = ['My Bookshelf', 'Search', 'For you', 'Profile'];
+  /// Tells My Bookshelf to go back to all shelves and reload, so books you
+  /// just added in Search show up.
+  final _bookshelfReset = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _bookshelfReset.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int index) {
+    if (index == _tab) {
+      // Tapped the tab you're on: back to its first page.
+      _navigators[index].currentState?.popUntil((route) => route.isFirst);
+    }
+    if (index == 0) _bookshelfReset.value++;
+    setState(() => _tab = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      BookshelfTab(key: ValueKey(_bookshelfVersion)),
+      BookshelfTab(reset: _bookshelfReset),
       const SearchTab(),
       const _ComingSoon(
         icon: Icons.auto_awesome,
@@ -35,15 +56,21 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_tab])),
       // IndexedStack keeps each tab's state when you switch away and back.
-      body: IndexedStack(index: _tab, children: pages),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            _TabNavigator(
+              navigatorKey: _navigators[i],
+              title: _titles[i],
+              child: pages[i],
+            ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() {
-          if (index == 0 && _tab != 0) _bookshelfVersion++;
-          _tab = index;
-        }),
+        onDestinationSelected: _selectTab,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.auto_stories_outlined),
@@ -62,6 +89,37 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Profile',
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A tab's own page history. Its first page is the tab itself with a title
+/// bar; pages like the book page are pushed on top of it.
+class _TabNavigator extends StatelessWidget {
+  const _TabNavigator({
+    required this.navigatorKey,
+    required this.title,
+    required this.child,
+  });
+
+  final GlobalKey<NavigatorState> navigatorKey;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Makes Android's back button go back inside the tab first.
+    return NavigatorPopHandler(
+      onPopWithResult: (_) => navigatorKey.currentState?.maybePop(),
+      child: Navigator(
+        key: navigatorKey,
+        onGenerateRoute: (_) => MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: child,
+          ),
+        ),
       ),
     );
   }

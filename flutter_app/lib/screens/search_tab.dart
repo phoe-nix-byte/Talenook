@@ -6,6 +6,7 @@ import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import 'book_page.dart';
 
 /// Search tab: type a title or author, then add a result to a shelf.
 class SearchTab extends StatefulWidget {
@@ -29,12 +30,25 @@ class _SearchTabState extends State<SearchTab> {
   @override
   void initState() {
     super.initState();
-    _shelves
-        .shelvedBookIds()
-        .then((ids) {
-          if (mounted) setState(() => _onShelf = ids);
-        })
-        .catchError((_) {});
+    _refreshOnShelf();
+  }
+
+  /// Which results are already on a shelf (shown with a ✓).
+  Future<void> _refreshOnShelf() async {
+    try {
+      final ids = await _shelves.shelvedBookIds();
+      if (mounted) setState(() => _onShelf = ids);
+    } catch (_) {
+      // Not important enough to show an error.
+    }
+  }
+
+  /// Opens the book page, then updates the ✓ marks in case you changed
+  /// the shelf there.
+  Future<void> _openBook(Book book) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => BookPage(book: book)));
+    _refreshOnShelf();
   }
 
   @override
@@ -148,6 +162,7 @@ class _SearchTabState extends State<SearchTab> {
               return Card(
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(8),
+                  onTap: () => _openBook(book),
                   leading: BookCover(url: book.coverUrl),
                   title: Text(book.title),
                   subtitle: Text(
