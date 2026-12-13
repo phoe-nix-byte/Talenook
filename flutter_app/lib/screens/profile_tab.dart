@@ -214,19 +214,30 @@ class _ProfileTabState extends State<ProfileTab> {
               ListTile(
                 leading: const Icon(Icons.language),
                 title: Text(tr(context, 'Language')),
-                trailing: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: 'system',
-                      label: Text(tr(context, 'Auto')),
+                // The buttons go under the label, full width, so the
+                // word "Language" never has to wrap.
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: 'system',
+                          label: Text(tr(context, 'Auto')),
+                        ),
+                        const ButtonSegment(
+                          value: 'en',
+                          label: Text('English'),
+                        ),
+                        const ButtonSegment(value: 'ko', label: Text('한국어')),
+                      ],
+                      selected: {profile.language},
+                      onSelectionChanged: (choice) =>
+                          _save(language: choice.first, quiet: true),
                     ),
-                    const ButtonSegment(value: 'en', label: Text('English')),
-                    const ButtonSegment(value: 'ko', label: Text('한국어')),
-                  ],
-                  selected: {profile.language},
-                  onSelectionChanged: (choice) =>
-                      _save(language: choice.first, quiet: true),
+                  ),
                 ),
               ),
               SwitchListTile(

@@ -416,10 +416,18 @@ class _ReadingCardState extends State<_ReadingCard> {
     final percent = pages > 0 ? (read * 100 / pages).floor().clamp(0, 100) : 0;
     final text = Theme.of(context).textTheme;
 
+    final colors = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      // One light color for the whole card, including while editing.
+      color: colors.surfaceContainerHighest,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: widget.onOpen,
+        // No grey overlay when the card is touched, hovered or focused.
+        hoverColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        focusColor: Colors.transparent,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -479,6 +487,10 @@ class _ReadingCardState extends State<_ReadingCard> {
                                 decoration: InputDecoration(
                                   labelText: tr(context, 'Current page'),
                                   isDense: true,
+                                  // The page background color, so the box
+                                  // stands out on the card.
+                                  filled: true,
+                                  fillColor: colors.surface,
                                 ),
                                 onSubmitted: (_) => _save(),
                               ),
