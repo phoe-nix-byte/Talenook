@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/star_rating.dart';
 
 /// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
 /// use the ⋮ menu on a book to move it to another shelf or remove it.
@@ -16,10 +17,9 @@ class BookshelfTab extends StatefulWidget {
 class _BookshelfTabState extends State<BookshelfTab> {
   static const _icons = {
     'Want to read': '🔖',
-    'To be read': '📌',
     'Reading': '📖',
     'Read': '✅',
-    'Not for me': '🙅',
+    'Not for me': '🚫',
   };
 
   final _service = ShelfService();
@@ -53,6 +53,15 @@ class _BookshelfTabState extends State<BookshelfTab> {
       await _load();
     } catch (error) {
       _showMessage('Could not move the book: $error');
+    }
+  }
+
+  Future<void> _rate(ShelfBook item, double rating) async {
+    try {
+      await _service.rateBook(item, rating);
+      await _load();
+    } catch (error) {
+      _showMessage('Could not save the rating: $error');
     }
   }
 
@@ -168,7 +177,18 @@ class _BookshelfTabState extends State<BookshelfTab> {
               contentPadding: const EdgeInsets.all(8),
               leading: BookCover(url: item.book.coverUrl),
               title: Text(item.book.title),
-              subtitle: Text(item.book.author),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.book.author),
+                  // Rate books you finished or decided against.
+                  if (shelf == 'Read' || shelf == 'Not for me')
+                    StarRating(
+                      rating: item.rating,
+                      onChanged: (value) => _rate(item, value),
+                    ),
+                ],
+              ),
               trailing: PopupMenuButton<String>(
                 tooltip: 'Move or remove',
                 onSelected: (choice) =>

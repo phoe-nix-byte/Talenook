@@ -7,7 +7,6 @@ import '../models/shelf_book.dart';
 class ShelfService {
   static const shelves = [
     'Want to read',
-    'To be read',
     'Reading',
     'Read',
     'Not for me',
@@ -93,7 +92,7 @@ class ShelfService {
   /// Moves a book to another shelf and keeps its dates sensible.
   Future<void> moveBook(ShelfBook item, String shelf) async {
     final today = DateTime.now().toIso8601String().substring(0, 10);
-    final notStarted = shelf == 'Want to read' || shelf == 'To be read';
+    final notStarted = shelf == 'Want to read';
     await _db
         .from('user_books')
         .update({
@@ -111,6 +110,11 @@ class ShelfService {
           'finished_on': shelf == 'Read' ? item.finishedOn ?? today : null,
         })
         .eq('id', item.id);
+  }
+
+  /// Saves your rating: 0 (not rated), or 0.5 to 5 in half steps.
+  Future<void> rateBook(ShelfBook item, double rating) async {
+    await _db.from('user_books').update({'rating': rating}).eq('id', item.id);
   }
 
   Future<void> removeBook(ShelfBook item) async {
