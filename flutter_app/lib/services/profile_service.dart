@@ -44,7 +44,7 @@ class ProfileService {
   }
 
   static void applySettings(Profile profile) {
-    AppSettings.language.value = profile.language;
+    AppSettings.language.value = AppSettings.resolveLanguage(profile.language);
     AppSettings.themeMode.value = profile.theme == 'dark'
         ? ThemeMode.dark
         : ThemeMode.light;
@@ -53,7 +53,7 @@ class ProfileService {
   Future<void> signOut() async {
     await _db.auth.signOut();
     // Back to the defaults on the sign-in screen.
-    AppSettings.language.value = 'en';
+    AppSettings.language.value = AppSettings.phoneLanguage();
     AppSettings.themeMode.value = ThemeMode.light;
   }
 
@@ -61,7 +61,7 @@ class ProfileService {
   Future<void> deleteAccount() async {
     await _db.rpc('delete_my_account');
     await _db.auth.signOut(scope: SignOutScope.local);
-    AppSettings.language.value = 'en';
+    AppSettings.language.value = AppSettings.phoneLanguage();
     AppSettings.themeMode.value = ThemeMode.light;
   }
 }

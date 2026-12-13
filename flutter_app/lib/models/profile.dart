@@ -15,7 +15,7 @@ class Profile {
   /// Books to read this year. 0 means no goal.
   final int readingGoal;
 
-  /// 'en' or 'ko'.
+  /// 'system' (follow the phone), 'en' or 'ko'.
   final String language;
 
   /// 'light' or 'dark' ('system' from older rows counts as light).
@@ -28,7 +28,7 @@ class Profile {
     id: row['id'].toString(),
     displayName: row['display_name']?.toString() ?? '',
     readingGoal: (row['reading_goal'] as num?)?.toInt() ?? 0,
-    language: row['language']?.toString() ?? 'en',
+    language: row['language']?.toString() ?? 'system',
     theme: row['theme']?.toString() ?? 'light',
     avatarUrl: row['avatar_url']?.toString(),
   );

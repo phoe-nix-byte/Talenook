@@ -90,3 +90,24 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  
+  flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/talenook/IconOnly.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FAF6EF"
+  adaptive_icon_foreground: assets/images/talenook/iconOnly_transparent.png
+  web:
+    generate: true
+    image_path: assets/images/talenook/IconOnly.png
+    background_color: "#FAF6EF"
+    theme_color: "#5B3A29"
+
+flutter_native_splash:
+  color: "#FAF6EF"
+  image: assets/images/talenook/iconOnly_transparent.png
+  android_12:
+    color: "#FAF6EF"
+    image: assets/images/talenook/iconOnly_transparent.png
+  web: false
