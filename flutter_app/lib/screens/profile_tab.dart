@@ -4,7 +4,7 @@ import '../l10n/tr.dart';
 import '../models/profile.dart';
 import '../services/profile_service.dart';
 
-/// Profile tab: photo, name, email, reading goal, settings (language and
+/// Profile tab: photo, name, email, settings (language and
 /// dark mode), sign out and delete account.
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
@@ -61,21 +61,6 @@ class _ProfileTabState extends State<ProfileTab> {
     if (name != null && name.trim().isNotEmpty) {
       await _save(displayName: name);
     }
-  }
-
-  Future<void> _editGoal() async {
-    final text = await _ask(
-      '${tr(context, 'Books to read this year')} (${DateTime.now().year})',
-      '${_profile!.readingGoal}',
-      number: true,
-    );
-    if (text == null || !mounted) return;
-    final goal = int.tryParse(text.trim());
-    if (goal == null || goal < 0 || goal > 1000) {
-      _showMessage(tr(context, 'Enter a number from 0 to 1000.'));
-      return;
-    }
-    await _save(readingGoal: goal);
   }
 
   /// Small pop-up with one text field. Returns null if cancelled.
@@ -231,9 +216,13 @@ class _ProfileTabState extends State<ProfileTab> {
                 title: Text(tr(context, 'Language')),
                 trailing: SegmentedButton<String>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 'en', label: Text('English')),
-                    ButtonSegment(value: 'ko', label: Text('한국어')),
+                  segments: [
+                    ButtonSegment(
+                      value: 'system',
+                      label: Text(tr(context, 'Auto')),
+                    ),
+                    const ButtonSegment(value: 'en', label: Text('English')),
+                    const ButtonSegment(value: 'ko', label: Text('한국어')),
                   ],
                   selected: {profile.language},
                   onSelectionChanged: (choice) =>

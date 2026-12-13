@@ -20,7 +20,7 @@ Future<void> main() async {
 
 class TalenookApp extends StatelessWidget {
   const TalenookApp({super.key});
-
+  
   @override
   Widget build(BuildContext context) {
     // Rebuilds the app when you switch dark mode or language in Settings.

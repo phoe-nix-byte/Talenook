@@ -27,12 +27,14 @@ class TalenookAppBar extends StatelessWidget implements PreferredSizeWidget {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AppBar(
+      // Logo on the left on iPhone too (iOS centers titles by default).
+      centerTitle: false,
       titleSpacing: 16,
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/iconOnly_transparent.png',
+            'assets/images/talenook/iconOnly_transparent.png',
             width: 34,
             height: 34,
             // Falls back to a book icon if the logo file is missing.
