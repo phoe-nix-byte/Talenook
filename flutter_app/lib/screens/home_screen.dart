@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'bookshelf_tab.dart';
 import 'search_tab.dart';
 
 /// The main page after signing in: a bottom bar with four tabs.
@@ -14,15 +16,16 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
 
+  /// Goes up each time you open My Bookshelf, so it reloads and shows
+  /// books you just added in Search.
+  int _bookshelfVersion = 0;
+
   static const _titles = ['My Bookshelf', 'Search', 'For you', 'Profile'];
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const _ComingSoon(
-        icon: Icons.auto_stories,
-        text: 'Your shelves will go here.',
-      ),
+      BookshelfTab(key: ValueKey(_bookshelfVersion)),
       const SearchTab(),
       const _ComingSoon(
         icon: Icons.auto_awesome,
@@ -37,12 +40,15 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
+        onDestinationSelected: (index) => setState(() {
+          if (index == 0 && _tab != 0) _bookshelfVersion++;
+          _tab = index;
+        }),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.auto_stories_outlined),
             selectedIcon: Icon(Icons.auto_stories),
-            label: 'Shelves',
+            label: 'My Bookshelf',
           ),
           NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
           NavigationDestination(

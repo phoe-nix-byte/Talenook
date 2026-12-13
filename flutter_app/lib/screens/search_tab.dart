@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
+import '../widgets/book_cover.dart';
 
 /// Search tab: type a title or author, then add a result to a shelf.
 class SearchTab extends StatefulWidget {
@@ -147,7 +148,7 @@ class _SearchTabState extends State<SearchTab> {
               return Card(
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(8),
-                  leading: _Cover(url: book.coverUrl),
+                  leading: BookCover(url: book.coverUrl),
                   title: Text(book.title),
                   subtitle: Text(
                     [
@@ -171,33 +172,6 @@ class _SearchTabState extends State<SearchTab> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Small book cover, or a book icon when there is no cover.
-class _Cover extends StatelessWidget {
-  const _Cover({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    const placeholder = SizedBox(
-      width: 40,
-      height: 60,
-      child: Icon(Icons.menu_book_outlined),
-    );
-    if (url.isEmpty) return placeholder;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: Image.network(
-        url,
-        width: 40,
-        height: 60,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
     );
   }
 }

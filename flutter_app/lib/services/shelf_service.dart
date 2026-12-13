@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/book.dart';
+import '../models/shelf_book.dart';
 
 /// Saves books to the signed-in user's shelves (user_books table).
 class ShelfService {
@@ -74,5 +75,45 @@ class ShelfService {
         .select('id')
         .single();
     return (added['id'] as num).toInt();
+  }
+
+  /// Everything on your shelves, newest first.
+  Future<List<ShelfBook>> myBooks() async {
+    final rows = await _db
+        .from('user_books')
+        .select(
+          'id, status, pages_read, rating, notes, started_on, finished_on, '
+          'books!inner(olid, title, author, cover_url, pages, year, description)',
+        )
+        .eq('user_id', _userId)
+        .order('created_at', ascending: false);
+    return rows.map(ShelfBook.fromRow).toList();
+  }
+
+  /// Moves a book to another shelf and keeps its dates sensible.
+  Future<void> moveBook(ShelfBook item, String shelf) async {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final notStarted = shelf == 'Want to read' || shelf == 'To be read';
+    await _db
+        .from('user_books')
+        .update({
+          'status': shelf,
+          'pages_read': shelf == 'Read'
+              ? item.book.pages
+              : notStarted
+              ? 0
+              : item.pagesRead,
+          'started_on': notStarted
+              ? null
+              : shelf == 'Not for me'
+              ? item.startedOn
+              : item.startedOn ?? today,
+          'finished_on': shelf == 'Read' ? item.finishedOn ?? today : null,
+        })
+        .eq('id', item.id);
+  }
+
+  Future<void> removeBook(ShelfBook item) async {
+    await _db.from('user_books').delete().eq('id', item.id);
   }
 }
