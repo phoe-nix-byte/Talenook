@@ -6,6 +6,7 @@ import '../l10n/tr.dart';
 import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/reading_card.dart';
 import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
 import 'book_page.dart';
@@ -173,7 +174,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
           if (reading.isNotEmpty) ...[
             _sectionTitle(tr(context, 'Currently reading')),
             for (final item in reading)
-              _ReadingCard(
+              ReadingCard(
                 key: ValueKey('${item.id}:${item.pagesRead}'),
                 item: item,
                 onOpen: () => _openBook(item),
@@ -368,169 +369,6 @@ class _BookshelfTabState extends State<BookshelfTab> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A book you're reading: cover, progress bar, and Update / Remove.
-/// Update opens a small "Current page" box right in the card.
-class _ReadingCard extends StatefulWidget {
-  const _ReadingCard({
-    required this.item,
-    required this.onOpen,
-    required this.onSave,
-    required this.onRemove,
-    super.key,
-  });
-
-  final ShelfBook item;
-  final VoidCallback onOpen;
-  final ValueChanged<int> onSave;
-  final VoidCallback onRemove;
-
-  @override
-  State<_ReadingCard> createState() => _ReadingCardState();
-}
-
-class _ReadingCardState extends State<_ReadingCard> {
-  bool _editing = false;
-  late final _page = TextEditingController(text: '${widget.item.pagesRead}');
-
-  @override
-  void dispose() {
-    _page.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final page = int.tryParse(_page.text.trim());
-    if (page == null || page < 0) return;
-    widget.onSave(page);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-    final pages = item.book.pages;
-    final read = item.pagesRead;
-    final percent = pages > 0 ? (read * 100 / pages).floor().clamp(0, 100) : 0;
-    final text = Theme.of(context).textTheme;
-
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      // One light color for the whole card, including while editing.
-      color: colors.surfaceContainerHighest,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onOpen,
-        // No grey overlay when the card is touched, hovered or focused.
-        hoverColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        focusColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BookCover(url: item.book.coverUrl, width: 80, height: 120),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.book.title,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(item.book.author),
-                    const SizedBox(height: 10),
-                    if (pages > 0) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: percent / 100,
-                          minHeight: 8,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        trf(
-                          context,
-                          '{read} / {pages} pages · {percent}% complete · {left} remaining',
-                          {
-                            'read': '$read',
-                            'pages': '$pages',
-                            'percent': '$percent',
-                            'left': '${(pages - read).clamp(0, pages)}',
-                          },
-                        ),
-                        style: text.bodySmall,
-                      ),
-                    ] else
-                      Text(
-                        trf(context, 'On page {read}', {'read': '$read'}),
-                        style: text.bodySmall,
-                      ),
-                    if (_editing)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _page,
-                                autofocus: true,
-                                keyboardType: TextInputType.number,
-                                decoration: InputDecoration(
-                                  labelText: tr(context, 'Current page'),
-                                  isDense: true,
-                                  // The page background color, so the box
-                                  // stands out on the card.
-                                  filled: true,
-                                  fillColor: colors.surface,
-                                ),
-                                onSubmitted: (_) => _save(),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(64, 44),
-                              ),
-                              onPressed: _save,
-                              child: Text(tr(context, 'Save')),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () => setState(() => _editing = !_editing),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: Text(
-                            tr(context, _editing ? 'Cancel' : 'Update'),
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: widget.onRemove,
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          label: Text(tr(context, 'Remove')),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

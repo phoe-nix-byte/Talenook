@@ -52,11 +52,7 @@ const _ko = {
   // Profile
   'Name': '이름',
   'Reader': '독자',
-  'reading goal': '독서 목표',
-  'No goal yet': '아직 목표가 없어요',
-  'books': '권',
-  'Books to read this year': '올해 읽을 책 수',
-  'Enter a number from 0 to 1000.': '0에서 1000 사이의 숫자를 입력하세요.',
+  'Auto': '자동',
   'Your name': '내 이름',
   'Save': '저장',
   'Cancel': '취소',
@@ -160,6 +156,8 @@ const _ko = {
   'On page {read}': '{read}쪽까지 읽음',
   'Current page': '현재 쪽',
   'Update': '업데이트',
+  'Update page': '쪽수 기록',
+  'Page {read} of {pages}': '{pages}쪽 중 {read}쪽',
   'Progress saved.': '진행 상황을 저장했어요.',
   'Could not save your progress:': '진행 상황을 저장하지 못했어요:',
 };
