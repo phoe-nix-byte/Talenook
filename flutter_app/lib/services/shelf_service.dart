@@ -1,0 +1,78 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/book.dart';
+
+/// Saves books to the signed-in user's shelves (user_books table).
+class ShelfService {
+  static const shelves = [
+    'Want to read',
+    'To be read',
+    'Reading',
+    'Read',
+    'Not for me',
+  ];
+
+  final _db = Supabase.instance.client;
+
+  String get _userId => _db.auth.currentUser!.id;
+
+  /// Ids of books already on any of your shelves, to mark them in search.
+  Future<Set<String>> shelvedBookIds() async {
+    final rows = await _db
+        .from('user_books')
+        .select('books!inner(olid)')
+        .eq('user_id', _userId);
+    return {for (final row in rows) (row['books'] as Map)['olid'].toString()};
+  }
+
+  /// Adds the book to a shelf. Returns false if it was already on a shelf.
+  Future<bool> addBook(Book book, String shelf) async {
+    final bookId = await _catalogId(book);
+
+    final existing = await _db
+        .from('user_books')
+        .select('id')
+        .eq('user_id', _userId)
+        .eq('book_id', bookId)
+        .maybeSingle();
+    if (existing != null) return false;
+
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final started = shelf == 'Reading' || shelf == 'Read';
+    await _db.from('user_books').insert({
+      'user_id': _userId,
+      'book_id': bookId,
+      'status': shelf,
+      'pages': book.pages,
+      'pages_read': shelf == 'Read' ? book.pages : 0,
+      'started_on': started ? today : null,
+      'finished_on': shelf == 'Read' ? today : null,
+    });
+    return true;
+  }
+
+  /// The book's id in the shared books table, adding it the first time.
+  Future<int> _catalogId(Book book) async {
+    final found = await _db
+        .from('books')
+        .select('id')
+        .eq('olid', book.id)
+        .maybeSingle();
+    if (found != null) return (found['id'] as num).toInt();
+
+    final added = await _db
+        .from('books')
+        .insert({
+          'olid': book.id,
+          'title': book.title,
+          'author': book.author,
+          'cover_url': book.coverUrl,
+          'pages': book.pages,
+          'year': book.year,
+          'description': book.description,
+        })
+        .select('id')
+        .single();
+    return (added['id'] as num).toInt();
+  }
+}

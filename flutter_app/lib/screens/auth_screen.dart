@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -56,6 +57,18 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    try {
+      await Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        // On web, come back to this same page after Google sign-in.
+        redirectTo: kIsWeb ? Uri.base.origin : null,
+      );
+    } on AuthException catch (error) {
+      _showMessage(error.message);
+    }
+  }
+
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -109,6 +122,12 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: Text(
                       _creatingAccount ? 'Create account' : 'Sign in',
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _signInWithGoogle,
+                    icon: const Icon(Icons.login),
+                    label: const Text('Continue with Google'),
                   ),
                   TextButton(
                     onPressed: _busy

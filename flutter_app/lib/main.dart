@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 
+import 'theme/app_theme.dart';
+
 // These come from supabase.env.json when you run:
 //   flutter run -d chrome --dart-define-from-file=supabase.env.json
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -21,17 +23,9 @@ class TalenookApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Talenook',
+      title: 'TALENOOK',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF5B3A29),
-        primary: const Color(0xFF5B3A29),
-        surface: const Color(0xFFFAF6EF),
-        onSurface: const Color(0xFF2B2A33),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFFAF6EF),
-      ),
+      theme: AppTheme.light(),
       home: AuthGate(),
     );
   }
