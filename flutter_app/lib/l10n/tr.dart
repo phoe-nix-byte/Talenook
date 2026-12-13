@@ -39,6 +39,7 @@ const _ko = {
   // Tabs
   'My Bookshelf': '내 책장',
   'Search': '검색',
+  'Search books': '책 검색',
   'For you': '추천',
   'Profile': '프로필',
 
@@ -136,4 +137,29 @@ const _ko = {
   'Add a line you loved from this book': '이 책에서 마음에 든 한 줄을 남겨 보세요',
   'Note saved.': '노트를 저장했어요.',
   'Add': '추가',
+  // My notes (book page)
+  'My notes': '내 노트',
+  'Write a line or thought you loved…': '마음에 든 문장이나 생각을 적어 보세요…',
+  'Add note': '노트 추가',
+  'Page': '쪽',
+  'Edit': '수정',
+  'Undo': '되돌리기',
+  'Note deleted.': '노트를 삭제했어요.',
+  'Could not load your notes:': '노트를 불러오지 못했어요:',
+  'Could not save your note:': '노트를 저장하지 못했어요:',
+
+  // My Bookshelf main page
+  'Search books on your shelves': '내 책장에서 검색',
+  'No books on your shelves match that.': '내 책장에 맞는 책이 없어요.',
+  'Currently reading': '지금 읽는 책',
+  'Shelves': '책장',
+  '{n} book': '{n}권',
+  '{n} books': '{n}권',
+  '{read} / {pages} pages · {percent}% complete · {left} remaining':
+      '{read} / {pages}쪽 · {percent}% 읽음 · {left}쪽 남음',
+  'On page {read}': '{read}쪽까지 읽음',
+  'Current page': '현재 쪽',
+  'Update': '업데이트',
+  'Progress saved.': '진행 상황을 저장했어요.',
+  'Could not save your progress:': '진행 상황을 저장하지 못했어요:',
 };

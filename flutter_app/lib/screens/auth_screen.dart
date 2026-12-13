@@ -61,8 +61,11 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await Supabase.instance.client.auth.signInWithOAuth(
         OAuthProvider.google,
-        // On web, come back to this same page after Google sign-in.
-        redirectTo: kIsWeb ? Uri.base.origin : null,
+        // Web: come back to this same page.
+        // iOS/Android: come back into the app through its deep link.
+        redirectTo: kIsWeb
+            ? Uri.base.origin
+            : 'io.talenook.app://login-callback',
       );
     } on AuthException catch (error) {
       _showMessage(error.message);

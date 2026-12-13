@@ -1,0 +1,388 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/tr.dart';
+import '../models/book_note.dart';
+import '../services/note_service.dart';
+
+/// "My notes" on the book page: write as many notes as you like,
+/// each with an optional page number, then edit or delete them.
+class BookNotesSection extends StatefulWidget {
+  const BookNotesSection({required this.userBookId, super.key});
+
+  /// Row id in user_books (the book must be on one of your shelves).
+  final int userBookId;
+
+  @override
+  State<BookNotesSection> createState() => _BookNotesSectionState();
+}
+
+class _BookNotesSectionState extends State<BookNotesSection> {
+  final _service = NoteService();
+  final _body = TextEditingController();
+  final _page = TextEditingController();
+
+  List<BookNote> _notes = [];
+  bool _loading = true;
+  bool _busy = false;
+  int? _editingId; // the note being edited, if any
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    _page.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final notes = await _service.notesFor(widget.userBookId);
+      if (mounted) setState(() => _notes = notes);
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('${tr(context, 'Could not load your notes:')} $error');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Runs a save/delete, then reloads the list.
+  Future<bool> _run(Future<void> Function() action) async {
+    if (_busy) return false;
+    setState(() => _busy = true);
+    try {
+      await action();
+      await _load();
+      return true;
+    } catch (error) {
+      if (mounted) {
+        _showMessage('${tr(context, 'Could not save your note:')} $error');
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final body = _body.text.trim();
+    if (body.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final ok = await _run(
+      () => _service.add(
+        widget.userBookId,
+        body,
+        page: int.tryParse(_page.text.trim()),
+      ),
+    );
+    if (ok) {
+      _body.clear();
+      _page.clear();
+    }
+  }
+
+  Future<void> _delete(BookNote note) async {
+    final ok = await _run(() => _service.delete(note));
+    if (!ok || !mounted) return;
+    // No pop-up: delete right away, with Undo in the message instead.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(tr(context, 'Note deleted.')),
+          action: SnackBarAction(
+            label: tr(context, 'Undo'),
+            onPressed: () => _run(
+              () => _service.add(
+                widget.userBookId,
+                note.body,
+                page: note.page,
+                createdAt: note.createdAt,
+              ),
+            ),
+          ),
+        ),
+      );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.format_quote, color: theme.colorScheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  tr(context, 'My notes'),
+                  style: theme.textTheme.titleMedium,
+                ),
+                if (_notes.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '${_notes.length}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            _composer(theme),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else
+              for (final note in _notes) ...[
+                const SizedBox(height: 12),
+                _editingId == note.id
+                    ? _NoteEditor(
+                        key: ValueKey('edit-${note.id}'),
+                        note: note,
+                        busy: _busy,
+                        onCancel: () => setState(() => _editingId = null),
+                        onSave: (body, page) async {
+                          final ok = await _run(
+                            () => _service.update(note, body, page: page),
+                          );
+                          if (ok && mounted) setState(() => _editingId = null);
+                        },
+                      )
+                    : _NoteCard(
+                        note: note,
+                        onEdit: () => setState(() => _editingId = note.id),
+                        onDelete: () => _delete(note),
+                      ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The "write a note" box: text, optional page, Add note.
+  Widget _composer(ThemeData theme) {
+    return ListenableBuilder(
+      listenable: _body,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _body,
+            minLines: 2,
+            maxLines: 6,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: tr(context, 'Write a line or thought you loved…'),
+              filled: true,
+              fillColor: theme.colorScheme.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              SizedBox(width: 110, child: _pageField(_page)),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: _busy || _body.text.trim().isEmpty ? null : _add,
+                icon: const Icon(Icons.add),
+                label: Text(tr(context, 'Add note')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small "p." box for the optional page number.
+Widget _pageField(TextEditingController controller) {
+  return Builder(
+    builder: (context) => TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(
+        isDense: true,
+        prefixText: 'p. ',
+        hintText: tr(context, 'Page'),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+  );
+}
+
+/// One saved note: the quote, page and date, and a ⋮ menu.
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({
+    required this.note,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final BookNote note;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final d = note.createdAt;
+    final date =
+        '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
+    final meta = [if (note.page != null) 'p. ${note.page}', date].join('  ·  ');
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border(
+          left: BorderSide(color: theme.colorScheme.primary, width: 4),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  note.body,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  meta,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, size: 20),
+            onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'edit', child: Text(tr(context, 'Edit'))),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(tr(context, 'Delete')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Editing a note in place: change the text or page, then Save.
+class _NoteEditor extends StatefulWidget {
+  const _NoteEditor({
+    required this.note,
+    required this.busy,
+    required this.onCancel,
+    required this.onSave,
+    super.key,
+  });
+
+  final BookNote note;
+  final bool busy;
+  final VoidCallback onCancel;
+  final void Function(String body, int? page) onSave;
+
+  @override
+  State<_NoteEditor> createState() => _NoteEditorState();
+}
+
+class _NoteEditorState extends State<_NoteEditor> {
+  late final _body = TextEditingController(text: widget.note.body);
+  late final _page = TextEditingController(
+    text: widget.note.page?.toString() ?? '',
+  );
+
+  @override
+  void dispose() {
+    _body.dispose();
+    _page.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.primary),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _body,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 6,
+            maxLength: 500,
+            style: const TextStyle(fontStyle: FontStyle.italic),
+            decoration: const InputDecoration(border: InputBorder.none),
+            onChanged: (_) => setState(() {}),
+          ),
+          Row(
+            children: [
+              SizedBox(width: 110, child: _pageField(_page)),
+              const Spacer(),
+              TextButton(
+                onPressed: widget.onCancel,
+                child: Text(tr(context, 'Cancel')),
+              ),
+              const SizedBox(width: 4),
+              FilledButton(
+                onPressed: widget.busy || _body.text.trim().isEmpty
+                    ? null
+                    : () => widget.onSave(
+                        _body.text,
+                        int.tryParse(_page.text.trim()),
+                      ),
+                child: Text(tr(context, 'Save')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

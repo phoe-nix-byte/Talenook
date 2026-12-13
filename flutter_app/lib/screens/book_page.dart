@@ -8,6 +8,7 @@ import '../models/shelf_book.dart';
 import '../services/book_details_service.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/book_notes_section.dart';
 import '../widgets/star_rating.dart';
 
 /// Layout switch: true = cover on top and everything centered,
@@ -123,6 +124,13 @@ class _BookPageState extends State<BookPage> {
                 ),
               const SizedBox(height: 16),
               _yourShelf(),
+              if (_entry != null) ...[
+                const SizedBox(height: 12),
+                BookNotesSection(
+                  key: ValueKey('notes-${_entry!.id}'),
+                  userBookId: _entry!.id,
+                ),
+              ],
               const SizedBox(height: 16),
               _facts(details),
               if (details.averageRating != null &&
@@ -247,10 +255,6 @@ class _BookPageState extends State<BookPage> {
                 ),
               ),
             ],
-            if (entry != null) ...[
-              const SizedBox(height: 12),
-              _oneLineNote(entry),
-            ],
             if (entry != null)
               Align(
                 alignment: centerBookInfo
@@ -269,20 +273,6 @@ class _BookPageState extends State<BookPage> {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// 한 줄 노트: one line you loved from the book, typed right on the page.
-  Widget _oneLineNote(ShelfBook entry) {
-    return _NoteField(
-      // A new key when the saved note changes, so the box shows it.
-      key: ValueKey('${entry.id}:${entry.notes}'),
-      initial: entry.notes,
-      busy: _busy,
-      onSave: (note) => _change(
-        () => _shelves.saveNote(entry, note),
-        tr(context, 'Note saved.'),
       ),
     );
   }
@@ -389,79 +379,6 @@ class _BookPageState extends State<BookPage> {
               tr(context, _showFullDescription ? 'Show less' : 'Show more'),
             ),
           ),
-      ],
-    );
-  }
-}
-
-/// The one-line note box: type, then tap Add (or Save after editing).
-class _NoteField extends StatefulWidget {
-  const _NoteField({
-    required this.initial,
-    required this.busy,
-    required this.onSave,
-    super.key,
-  });
-
-  final String initial;
-  final bool busy;
-  final ValueChanged<String> onSave;
-
-  @override
-  State<_NoteField> createState() => _NoteFieldState();
-}
-
-class _NoteFieldState extends State<_NoteField> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    FocusScope.of(context).unfocus();
-    widget.onSave(_controller.text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final changed = _controller.text.trim() != widget.initial.trim();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(tr(context, 'One-line note')),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                maxLength: 150,
-                style: const TextStyle(fontStyle: FontStyle.italic),
-                decoration: InputDecoration(
-                  hintText: tr(context, 'Add a line you loved from this book'),
-                  prefixIcon: const Icon(Icons.format_quote),
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => changed ? _save() : null,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-                onPressed: changed && !widget.busy ? _save : null,
-                child: Text(
-                  tr(context, widget.initial.trim().isEmpty ? 'Add' : 'Save'),
-                ),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
