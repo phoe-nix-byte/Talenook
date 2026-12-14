@@ -1,9 +1,12 @@
-# TALENOOK
+# 📚 TaleNook
 
-A reading app: keep your bookshelf, search books, take notes, and get
-book picks made for you.
+*Your reading journey, at your own pace. No pressure. Just stories.*
 
-Built with Flutter + Supabase (login, database, Edge Functions).
+Booknest is a personal reading tracker built with [Streamlit](https://streamlit.io) and [Flutter](https://flutter.dev/).
+Find books, put them on your shelves, track your progress, rate what you read,
+and see your reading stats, in English or Korean, in light or dark mode.
+
+Built with [Streamlit](https://streamlit.io), [Flutter](https://flutter.dev/) (login, database, Edge Functions), and [Supabase](https://supabase.com/).
 
 ## Running it
 
@@ -17,6 +20,41 @@ Google sign-in client IDs. It's private: never commit it.
 Tests: `flutter test`
 
 ---
+
+## ✨ Features
+
+### 📚 My Bookshelf
+- **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🚫 Not for me.
+  "Not for me" is a gentle place for books you put down, so nobody feels discouraged.
+- **Currently reading** cards with a progress bar and an *Update progress / shelf* shortcut.
+- **Search your shelves:** a live dropdown that finds books you've already added and shows
+  which shelf each one is on.
+- **Add books from any shelf:** every shelf has its own search bar. Pick a book from the
+  dropdown and it goes straight onto that shelf.
+- **Update / rate / notes** panel on each book: move it between shelves, update pages,
+  rate it and write notes.
+
+### 🔎 Search books
+- **Live dropdown search:** results appear as you type (2+ letters), each with a small cover,
+  title, author and year.
+- **Google Books first, Open Library as a fallback.** Results are saved to a local catalog,
+  so repeat searches are instant.
+- **Book preview** with a description, and buttons to add the book to a shelf.
+
+### 📖 Book page
+Click any book on your shelves to open its page:
+- A large cover, the title, "by Author", year and page count.
+- **Public rating** (stars, average and number of ratings) from Google Books or Open Library.
+- **Shelf status button.** Click it to open a pop-up and move the book to another shelf.
+- **Your rating:** hover over the stars and click. The left half of a star gives a half star (4.5 ★).
+  Click your rating again to clear it.
+- **About this book:** the description, fetched once and cached.
+
+### ✨ For you
+A personal ML recommender. It embeds book descriptions with a sentence-transformer, ranks
+candidates by similarity to your rating-weighted taste vector, and once you've rated enough
+books, predicts **how many stars you'd give each pick** with a Ridge regression trained on your
+own ratings.
 
 ## Recommendations (ML) — how the For you tab works
 
@@ -136,3 +174,257 @@ Supabase table: `book_embeddings` (`book_id`, `text_hash`, `embedding vector(384
 | Author / genre bonus (in stars) | `taste_model.dart` → `authorWeight`, `genreWeight` | 0.4 / 0.4 |
 | Randomness each launch | `recommend_service.dart` → `_shake` | 0.35 |
 | Shelf books used for learning | `recommend_service.dart` → `_maxShelfBooks` | 80 |
+
+
+### 📊 Dashboard
+Books and pages read, average rating, current streak, a reading-activity heatmap,
+books finished per month, your rating spread, and your most-read authors.
+
+### ⚙ Settings
+The gear icon in the top-left opens:
+- **Language:** English / 한국어. The whole interface switches to Korean.
+- **Dark mode:** a warm dark theme.
+
+### 🤖 How "For you" works (machine learning)
+
+"For you" is a small personal recommender. It learns your taste from your own
+shelf and ratings, without any other users' data. Everything runs locally on CPU.
+
+#### Pipeline
+
+```
+your shelf ──► text per book ──► sentence embeddings ──► taste vector ─┐
+                                        │                              ├─► rank ─► dedupe ─► cards
+candidates (Google Books, English) ─────┘──► Ridge rating model ───────┘
+```
+
+**1. Text → embeddings.** Each book becomes one text string: title, author, subjects/categories
+and description. The text goes through
+[`all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+(sentence-transformers), which turns it into a **384-dimensional, L2-normalised vector**.
+Because the vectors are normalised, cosine similarity is just a dot product.
+Embeddings are **cached in SQLite** (`book_embedding` table, keyed by book id and a hash of
+model + text). A book is re-embedded only when its text or the model changes.
+
+**2. Taste vector + cosine similarity.** Your taste is a rating-weighted sum of the embeddings
+of books you've read:
+
+$$\mathbf{t} = \frac{\sum_i w_i \mathbf{e}_i}{\lVert \sum_i w_i \mathbf{e}_i \rVert}, \qquad w_i = r_i - 3$$
+
+A 5★ book pulls the vector towards it, a 1★ book pushes it away, and 3★ is neutral.
+Finished books without a rating count as a mild positive (+0.5), and "Not for me" books without
+stars count as 1★. Each candidate gets a score of cos(**e**, **t**). Each card also shows the
+liked book the candidate is closest to ("Similar to: …").
+
+**3. Personal rating model.** A regression from embedding to your star rating:
+`X` = 384-dim embeddings of your rated books, `y` = your ratings (0.5–5, half stars allowed).
+The model predicts how many stars you'd give each candidate, and the card shows
+"You'd rate it: ★ 4.2".
+
+- **Model:** `RidgeCV` (scikit-learn), with α searched over `logspace(-3, 3)` using efficient
+  leave-one-out CV.
+- **Evaluation:** an outer leave-one-out loop, with α re-tuned in every fold, gives an honest
+  **LOO MAE in stars**. That is compared with a baseline that always predicts your mean rating
+  (also leave-one-out).
+- **Only shipped if it helps:** predictions are used for ranking only when the model's LOO MAE
+  beats the baseline. Otherwise "For you" ranks by cosine similarity. The *Model details*
+  expander in the tab shows α, the model's LOO MAE and the baseline MAE.
+
+**4. Ranking.** Picks are sorted by predicted rating, with cosine similarity breaking ties.
+When there is no model, they are sorted by cosine similarity.
+
+### Why Ridge, not LightGBM?
+
+A personal rating model has **tens of labelled rows and 384 features (p ≫ n)**.
+
+| | Ridge | LightGBM |
+|---|---|---|
+| Data it needs | Works with n < p thanks to L2 shrinkage | Needs hundreds or thousands of rows to find splits that generalise |
+| Feature type | Dense, continuous embedding dims are a good match for a linear model | Trees split one dimension at a time, which suits embedding axes poorly |
+| Overfitting risk at n ≈ 20 | Low: α is tuned by LOO CV | High: it memorises the training ratings |
+| Training cost | Closed form, milliseconds, so it retrains on every rating change | Fast, but needs tuning of many hyperparameters |
+
+The embeddings already put meaning into a linear space, so a regularised linear model on top
+is the right bias-variance trade-off. LightGBM would be worth revisiting with hundreds of
+ratings and extra tabular features (page count, year, genre, public rating).
+
+#### Cold start
+
+With **fewer than 8 ratings** (`MIN_RATINGS` in `services/taste_model.py`), or when all your
+ratings are identical, no model is trained. "For you" ranks by cosine similarity to the taste
+vector, and the caption tells you how many more books to rate.
+
+#### Candidates and deduplication
+
+- **Candidate generation:** Google Books searches on your top subjects (weighted by how much
+  you liked each book) and your favourite authors (4★+). Open Library is the fallback.
+- **English only:** `langRestrict=en`, plus a check of each volume's `language` field.
+- **No duplicate editions:** Google often lists the same book several times, under different
+  publishers, subtitles or translated titles. A candidate is dropped if it matches a book on
+  your shelf, or a better-ranked candidate, by:
+  - **normalised title**: lower-cased; subtitles after ":", anything in brackets, edition and
+    language words ("Deluxe Edition", "A Novel", "Spanish Edition"), punctuation and leading
+    articles stripped; bilingual titles like "El cuento número trece / The Thirteenth Tale"
+    checked part by part.
+  - **first author's last name**, so "Bessel A. van der Kolk M.D." matches "Bessel van der Kolk".
+    Titles of two or more words also match without the author.
+  - **embedding similarity**: same author and cosine ≥ 0.8 (`DUPLICATE_SIM`).
+
+#### ML files
+
+| File | What it does |
+|---|---|
+| `services/embeddings.py` | Loads MiniLM, builds book text, embeds in batches, caches vectors in SQLite |
+| `services/taste_model.py` | Labels, taste weights and vector, `RidgeCV` model with LOO evaluation |
+| `services/recommend.py` | Candidate search, English filter, scoring, ranking, edition dedupe |
+| `components/rec_card.py` | Card with predicted rating and "Similar to" |
+
+#### Ideas for next steps
+- Add simple features next to the embeddings (log page count, publication year, public rating).
+- Use an MMR-style diversity re-rank so picks don't cluster around one liked book.
+- Log which recommendations you add or skip, and use them as implicit feedback.
+
+---
+
+## 🚀 Getting started
+
+### 1. Install
+```bash
+pip install -r requirements.txt
+```
+
+`requirements.txt`:
+```
+streamlit
+streamlit-keyup
+requests
+scikit-learn
+numpy
+pillow
+sentence-transformers
+```
+Booknest needs a recent Streamlit release that includes **Components v2**
+(`st.components.v2`). The live search bars (`streamlit-keyup`) and the hover star
+rating rely on it. If something doesn't show up, run `pip install -U streamlit`.
+
+**Machine learning dependencies.** `sentence-transformers` installs PyTorch. "For you" needs
+**`torch>=2.6`**, so if model loading fails on an older install, run:
+```bash
+pip install -U "torch>=2.6" sentence-transformers
+```
+If the terminal shows harmless `filelock ... Exception ignored` messages, `pip install -U filelock`
+removes them.
+
+### 2. Add your Google Books API key (recommended)
+Without a key, Google Books shares a tiny public quota that's often used up. Booknest
+then falls back to Open Library, which works but has fewer covers and descriptions.
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/), create a project,
+   enable **Books API**, and create an **API key** under *APIs & Services → Credentials*.
+2. Create `.streamlit/secrets.toml`:
+   ```toml
+   GOOGLE_BOOKS_API_KEY = "your-key-here"
+   ```
+3. Keep this file private. It's listed in `.gitignore`, so it never goes to GitHub.
+
+You can also set the key as an environment variable named `GOOGLE_BOOKS_API_KEY`.
+
+### 3. Run
+```bash
+streamlit run app.py
+```
+
+**First run of "For you":** the embedding model (`all-MiniLM-L6-v2`, about 90 MB) is downloaded
+once from Hugging Face and cached on your machine. Your books are then embedded and saved in
+the database, so later visits are fast. After the first download you can run fully offline with
+`HF_HUB_OFFLINE=1 streamlit run app.py`, which also hides the `HF_TOKEN` warning.
+
+### Optional: pre-fill the catalog
+```bash
+python3 import_catalog.py
+```
+This imports popular books from Open Library across about 20 genres, so search feels
+instant from the start.
+
+---
+
+## 🗂 Project structure
+
+```
+streamlit_app/
+├── app.py                  # Main page: header, settings, tabs, shelves, search
+├── config.py               # App name and taglines
+├── import_catalog.py       # One-time catalog import from Open Library
+├── requirements.txt
+├── .streamlit/
+│   ├── config.toml         # Light theme colors
+│   └── secrets.toml        # Your Google Books key (not committed)
+├── assets/
+│   ├── styles.css          # Main styles
+│   ├── dark.css            # Dark mode overrides
+│   └── images/             # Logos and icons
+├── components/
+│   ├── book_card.py        # Shelf card + update / rate / notes panel
+│   ├── book_page.py        # Book page with shelf pop-up and rating
+│   ├── star_input.py       # Hover-and-click half-star rating
+│   ├── search_dropdown.py  # Dropdown list of search results
+│   ├── result_card.py      # Search preview
+│   ├── rec_card.py         # Recommendation card
+│   ├── dashboard.py        # Stats, heatmap and charts
+│   ├── common.py           # Cover, stars and rating helpers
+│   ├── splash.py           # Welcome screen with a reading quote
+│   └── favicon.py
+├── services/
+│   ├── db.py               # SQLite: catalog, shelf, reading log
+│   ├── book_search.py      # Local catalog → Google Books → Open Library
+│   ├── google_books.py     # Google Books API
+│   ├── book_details.py     # Descriptions (cached)
+│   ├── ratings.py          # Public ratings
+│   ├── recommend.py        # "For you": candidates, scoring, ranking, dedupe
+│   ├── embeddings.py       # Sentence embeddings (MiniLM), cached in SQLite
+│   ├── taste_model.py      # Taste vector + RidgeCV personal rating model
+│   ├── stats.py            # Dashboard numbers
+│   └── i18n.py             # Translations (English / Korean)
+├── data/bookshelf.db       # Your books + cached embeddings (SQLite)
+└── tests/test_stats.py
+```
+
+---
+
+## 🌏 Adding or changing translations
+
+All interface text goes through `t()` in `services/i18n.py`. The English text is the key:
+
+```python
+st.caption(t("No books found. Try another title or author."))
+```
+
+To translate something, add it to the `KO` dictionary:
+
+```python
+KO = {
+    "Not for me": "취향 아님",
+    ...
+}
+```
+
+Text without a translation simply stays in English. Shelf names are stored in English
+in the database and only translated on screen, so switching languages never changes
+your data.
+
+---
+
+## 🧪 Tests
+
+```bash
+python -m pytest tests
+```
+
+---
+
+## 📌 Data sources
+- [Google Books API](https://developers.google.com/books): search, covers, descriptions, ratings
+- [Open Library](https://openlibrary.org/developers/api): fallback search, covers, descriptions,
+  ratings and subjects for recommendations
+- [sentence-transformers / all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2):
+  book embeddings for "For you"
