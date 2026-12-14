@@ -8,6 +8,7 @@ import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
 import 'book_cover.dart';
+import 'search_field.dart';
 
 /// Search bar inside a shelf: type a title or author and tap a result to
 /// add it straight to this shelf.
@@ -47,6 +48,7 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
   }
 
   Future<void> _run(String text) async {
+    _debounce?.cancel(); // the enter button searches right away
     final query = text.trim();
     if (query.length < 2) {
       setState(() => _results = []);
@@ -99,27 +101,21 @@ class _ShelfAddBarState extends State<ShelfAddBar> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TextField(
+        SearchField(
           controller: _controller,
+          prefixIcon: Icons.add,
+          hintText: trf(context, 'Add a book to {shelf}', {
+            'shelf': tr(context, widget.shelf),
+          }),
           onChanged: _onTyping,
-          onSubmitted: _run,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.add),
-            hintText: trf(context, 'Add a book to {shelf}', {
-              'shelf': tr(context, widget.shelf),
-            }),
-            suffixIcon: _controller.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: tr(context, 'Clear'),
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _controller.clear();
-                      setState(() => _results = []);
-                    },
-                  ),
-          ),
+          onSearch: _run,
+          onClear: () {
+            _debounce?.cancel();
+            setState(() {
+              _results = [];
+              _loading = false;
+            });
+          },
         ),
         if (_loading) const LinearProgressIndicator(),
         // Results drop down right under the search bar.
