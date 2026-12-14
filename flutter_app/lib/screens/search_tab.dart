@@ -8,6 +8,7 @@ import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/search_field.dart';
 import 'book_page.dart';
 
 /// Search tab: type a title or author, then add a result to a shelf.
@@ -66,7 +67,18 @@ class _SearchTabState extends State<SearchTab> {
     _debounce = Timer(const Duration(milliseconds: 400), () => _run(text));
   }
 
+  /// The ✕ was pressed: forget the old search and its results.
+  void _clear() {
+    _debounce?.cancel();
+    setState(() {
+      _results = [];
+      _error = null;
+      _loading = false;
+    });
+  }
+
   Future<void> _run(String text) async {
+    _debounce?.cancel(); // the enter button searches right away
     final query = text.trim();
     if (query.length < 2) {
       setState(() => _results = []);
@@ -146,15 +158,12 @@ class _SearchTabState extends State<SearchTab> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: TextField(
+          child: SearchField(
             controller: _controller,
+            hintText: tr(context, 'Search by title or author'),
             onChanged: _onTyping,
-            onSubmitted: _run,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: tr(context, 'Search by title or author'),
-            ),
+            onSearch: _run,
+            onClear: _clear,
           ),
         ),
         if (_loading) const LinearProgressIndicator(),
@@ -162,6 +171,8 @@ class _SearchTabState extends State<SearchTab> {
           Padding(padding: const EdgeInsets.all(16), child: Text(_error!)),
         Expanded(
           child: ListView.builder(
+            // Scrolling the results also closes the keyboard.
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             itemCount: _results.length,
             itemBuilder: (context, index) {

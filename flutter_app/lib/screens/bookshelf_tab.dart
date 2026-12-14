@@ -7,6 +7,7 @@ import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/reading_card.dart';
+import '../widgets/search_field.dart';
 import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
 import 'book_page.dart';
@@ -35,6 +36,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
   List<ShelfBook> _books = [];
   String? _openShelf; // null = show all shelves
   String _query = ''; // text in "Search books on your shelves"
+  final _queryController = TextEditingController();
   bool _loading = true;
   String? _error;
 
@@ -48,6 +50,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
   @override
   void dispose() {
     widget.reset.removeListener(_onReset);
+    _queryController.dispose();
     super.dispose();
   }
 
@@ -151,12 +154,12 @@ class _BookshelfTabState extends State<BookshelfTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        TextField(
+        SearchField(
+          controller: _queryController,
+          hintText: tr(context, 'Search books on your shelves'),
           onChanged: (value) => setState(() => _query = value),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: tr(context, 'Search books on your shelves'),
-          ),
+          onSearch: (value) => setState(() => _query = value),
+          onClear: () => setState(() => _query = ''),
         ),
         if (query.isNotEmpty)
           ..._searchResults(query)
