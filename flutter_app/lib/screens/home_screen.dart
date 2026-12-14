@@ -32,6 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// just added in Search show up.
   final _bookshelfReset = ValueNotifier<int>(0);
 
+  /// Ticks each time you open the For you tab.
+  final _forYouOpened = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _bookshelfReset.dispose();
+    _forYouOpened.dispose();
     super.dispose();
   }
 
@@ -51,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _navigators[index].currentState?.popUntil((route) => route.isFirst);
     }
     if (index == 0) _bookshelfReset.value++;
+    if (index == 2) _forYouOpened.value++;
     setState(() => _tab = index);
   }
 
@@ -59,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = [
       BookshelfTab(reset: _bookshelfReset),
       const SearchTab(),
-      const ForYouTab(),
+      ForYouTab(onRateBooks: () => _selectTab(0), opened: _forYouOpened),
       const ProfileTab(),
     ];
 

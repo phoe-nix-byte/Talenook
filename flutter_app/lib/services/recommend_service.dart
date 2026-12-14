@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
@@ -6,128 +7,404 @@ import '../models/book.dart';
 import '../models/book_details.dart';
 import '../models/shelf_book.dart';
 import 'book_details_service.dart';
+import 'embedding_service.dart';
 import 'shelf_service.dart';
+import 'taste_model.dart';
 
-/// One row on the For you tab, e.g. "More by Min Jin Lee".
-class RecRow {
-  const RecRow({required this.kind, required this.name, required this.books});
+/// One book on the For you tab.
+class RecPick {
+  const RecPick({
+    required this.book,
+    required this.predicted,
+    required this.because,
+  });
 
-  /// 'author' or 'subject' (used to pick the row title).
-  final String kind;
+  final Book book;
 
-  /// The author or subject this row is about.
-  final String name;
-  final List<Book> books;
+  /// Stars the model thinks you'd give it, or null without a model yet.
+  final double? predicted;
+
+  /// Title of your liked book it's closest to.
+  final String because;
 }
 
-/// For you, version 1: learns which authors and subjects you like from
-/// your ratings, then finds more books by them on Google Books.
+/// One row on the For you tab.
+class RecRow {
+  const RecRow({required this.kind, required this.name, required this.picks});
+
+  /// 'top', 'because', 'author', 'subject' or 'discover'
+  /// (used to pick the row title).
+  final String kind;
+
+  /// The book title, author or genre this row is about ('' if none).
+  final String name;
+  final List<RecPick> picks;
+}
+
+/// Everything the For you tab shows.
+class ForYouFeed {
+  const ForYouFeed({required this.rows, required this.ratedCount, this.model});
+
+  final List<RecRow> rows;
+
+  /// Books you rated (plus "Not for me" ones), used to train the model.
+  final int ratedCount;
+
+  /// The rating model, when it's good enough to use.
+  final RidgeModel? model;
+
+  /// Fewer than [TasteModel.minRatings] ratings: show the "Rate more
+  /// books" card instead of picks.
+  bool get needsRatings => ratedCount < TasteModel.minRatings;
+}
+
+/// For you, version 2 (machine learning).
 ///
-/// How a book on your shelf counts ("weight"):
-///   rated 5 → +2.5, rated 4 → +1.5, rated 3 → +0.5, rated 2 or less → minus,
-///   finished or reading without a rating → +1, Not for me → -1.5.
-/// Authors and subjects with the most weight get a row.
-/// (Version 2 will add book embeddings, like the Streamlit app.)
+/// 1. Your shelf books -> embeddings (Edge Function, cached in Supabase).
+/// 2. TasteModel learns from your ratings: predicted stars (Ridge),
+///    taste vector, author score, genre score.
+/// 3. Candidates: books by authors and in genres you like (Google Books),
+///    drawn at random from your favourites so every launch is different.
+/// 4. Candidates are embedded and ranked by the model, with a little
+///    random "shake" so the order is fresh each time.
+/// See the "Recommendations (ML)" part of README.md.
 class RecommendService {
   static const _googleKey = String.fromEnvironment('GOOGLE_BOOKS_API_KEY');
+  static const _maxShelfBooks = 80; // most recent books used for learning
+  static const _perQuery = 25; // candidates kept from each search
+  static const _shake = 0.35; // how much randomness is added (in stars)
+  static const _duplicateSimilarity = 0.8; // same author + this = same book
 
   final _shelves = ShelfService();
   final _details = BookDetailsService();
+  final _embeddings = EmbeddingService();
+  final _random = Random(); // new seed every launch
 
+  /// How much a shelf book counts when picking authors and genres to search.
   static double weight(ShelfBook item) {
     if (item.shelf == 'Not for me') {
-      return item.rating > 0 ? item.rating - 3 : -1.5;
+      return item.rating > 0 ? item.rating - 3 : -2;
     }
     if (item.shelf != 'Read' && item.shelf != 'Reading') return 0;
-    return item.rating > 0 ? item.rating - 2.5 : 1;
+    return item.rating > 0 ? item.rating - 3 : 0.5;
   }
 
-  Future<List<RecRow>> forYou() async {
+  /// Books that count as rated: stars, or on "Not for me".
+  static int ratedCount(List<ShelfBook> books) =>
+      books.where((b) => b.rating > 0 || b.shelf == 'Not for me').length;
+
+  Future<ForYouFeed> forYou() async {
     final mine = await _shelves.myBooks();
-    final liked = mine.where((b) => weight(b) > 0).toList()
-      ..sort((a, b) => weight(b).compareTo(weight(a)));
-    if (liked.isEmpty) return [];
+
+    // Not enough ratings yet: the tab shows "Rate more books" instead.
+    final rated = ratedCount(mine);
+    if (rated < TasteModel.minRatings) {
+      return ForYouFeed(rows: const [], ratedCount: rated);
+    }
+
+    final useful = mine
+        .where((b) => b.rating > 0 || weight(b) != 0)
+        .take(_maxShelfBooks)
+        .toList();
 
     // Skip anything already on your shelves (same id or same title+author).
     final seen = <String>{
       for (final b in mine) ...[b.book.id, _key(b.book)],
     };
 
-    // ---- Favourite authors ----
-    final authorScore = <String, double>{};
-    for (final item in mine) {
-      final author = item.book.author.split(',').first.trim();
-      if (author.isEmpty) continue;
-      authorScore[author] = (authorScore[author] ?? 0) + weight(item);
-    }
-    final topAuthors = _top(authorScore, 2);
-
-    // ---- Favourite subjects (from your 5 best-liked books) ----
-    final subjectScore = <String, double>{};
-    final detailsList = await Future.wait(
-      liked
-          .take(5)
-          .map(
-            (b) => _details.load(b.book).catchError((_) => const BookDetails()),
+    // ---- 1. Your books -> embeddings + genres ----
+    final shelfEmb = await _embedShelf(useful);
+    final tasteBooks = [
+      for (final b in useful)
+        if (shelfEmb[b.book.id] != null)
+          TasteBook(
+            id: b.book.id,
+            title: b.book.title,
+            author: b.book.author,
+            shelf: b.shelf,
+            rating: b.rating,
+            genres: shelfEmb[b.book.id]!.genres,
+            vector: shelfEmb[b.book.id]!.vector,
           ),
-    );
-    for (var i = 0; i < detailsList.length; i++) {
-      for (final subject in detailsList[i].categories.take(4)) {
-        if (_usableSubject(subject)) {
-          subjectScore[subject] =
-              (subjectScore[subject] ?? 0) + weight(liked[i]);
-        }
+    ];
+
+    // ---- 2. Learn your taste ----
+    final model = TasteModel.learn(tasteBooks);
+    if (model == null) return ForYouFeed(rows: const [], ratedCount: rated);
+
+    // ---- 3. Pick authors and genres to search (random each launch) ----
+    final authorScore = <String, double>{};
+    final genreScore = <String, double>{};
+    final genreName = <String, String>{};
+    for (final b in useful) {
+      final w = weight(b);
+      final author = b.book.author.split(',').first.trim();
+      if (author.isNotEmpty)
+        authorScore[author] = (authorScore[author] ?? 0) + w;
+      for (final g in shelfEmb[b.book.id]?.genres ?? const <String>[]) {
+        final key = TasteModel.genreKey(g);
+        if (!_usableGenre(key)) continue;
+        genreScore[key] = (genreScore[key] ?? 0) + w;
+        genreName[key] = g.trim();
       }
     }
-    final topSubjects = _top(subjectScore, 2);
-
-    // ---- Search Google Books for each row at the same time ----
     final queries = [
-      for (final a in topAuthors) ('author', a, 'inauthor:"$a"'),
-      for (final s in topSubjects) ('subject', s, 'subject:"$s"'),
+      for (final a in _drawFrom(authorScore, pool: 6, count: 3))
+        ('author', a, 'inauthor:"$a"', 0),
+      for (final g in _drawFrom(genreScore, pool: 8, count: 3))
+        (
+          'subject',
+          genreName[g]!,
+          'subject:"${genreName[g]}"',
+          _random.nextInt(3) * 20,
+        ),
     ];
     final results = await Future.wait(
-      queries.map((q) => _google(q.$3).catchError((_) => <Book>[])),
+      queries.map(
+        (q) => _google(q.$3, startIndex: q.$4).catchError((_) => <_Found>[]),
+      ),
     );
 
-    final rows = <RecRow>[];
+    // ---- 4. Candidates -> embeddings -> ranked by the model ----
+    final found = <String, _Found>{};
+    final queryOf = <String, int>{};
     for (var i = 0; i < queries.length; i++) {
-      final books = <Book>[];
-      for (final book in results[i]) {
-        if (book.coverUrl.isEmpty) continue; // rows look best with covers
-        if (seen.add(book.id) && seen.add(_key(book))) books.add(book);
-        if (books.length == 12) break;
-      }
-      if (books.length >= 2) {
-        rows.add(
-          RecRow(kind: queries[i].$1, name: queries[i].$2, books: books),
-        );
+      var kept = 0;
+      for (final f in results[i]..shuffle(_random)) {
+        if (f.book.coverUrl.isEmpty) continue;
+        if (!seen.add(f.book.id) || !seen.add(_key(f.book))) continue;
+        found[f.book.id] = f;
+        queryOf[f.book.id] = i;
+        if (++kept == _perQuery) break;
       }
     }
-    return rows;
+    final candEmb = await _embeddings.embed({
+      for (final f in found.values)
+        f.book.id: BookToEmbed(
+          text: EmbeddingService.bookText(
+            title: f.book.title,
+            author: f.book.author,
+            genres: f.genres,
+            description: f.book.description,
+          ),
+          genres: f.genres,
+        ),
+    });
+    final candidates = [
+      for (final f in found.values)
+        if (candEmb[f.book.id] != null)
+          Candidate(
+            id: f.book.id,
+            author: f.book.author,
+            genres: f.genres,
+            vector: candEmb[f.book.id]!.vector,
+          ),
+    ];
+    final ranked = _dropOtherEditions(model.rank(candidates), tasteBooks);
+
+    // A little random shake so the order is fresh every launch, while
+    // books the model likes a lot still tend to come first.
+    final fresh = {
+      for (final s in ranked) s.candidate.id: s.total + _shake * _gaussian(),
+    };
+    ranked.sort(
+      (a, b) => fresh[b.candidate.id]!.compareTo(fresh[a.candidate.id]!),
+    );
+
+    RecPick pick(CandidateScore s) => RecPick(
+      book: found[s.candidate.id]!.book,
+      predicted: s.predicted,
+      because: s.because,
+    );
+
+    // ---- 5. Rows. Each book shows up in one row only. ----
+    final used = <String>{};
+    List<RecPick> take(Iterable<CandidateScore> scores) {
+      final picks = <RecPick>[];
+      for (final s in scores) {
+        if (picks.length == 12) break;
+        if (used.add(s.candidate.id)) picks.add(pick(s));
+      }
+      return picks;
+    }
+
+    // Top picks for you: the best scores overall.
+    final top = take(ranked);
+
+    final rows = <RecRow>[];
+    void addRow(String kind, String name, Iterable<CandidateScore> scores) {
+      final picks = take(scores.where((s) => !used.contains(s.candidate.id)));
+      if (picks.length >= 3) {
+        rows.add(RecRow(kind: kind, name: name, picks: picks));
+      } else {
+        used.removeAll(picks.map((p) => p.book.id)); // give them back
+      }
+    }
+
+    // Because you liked …: picks closest to one of your favourites
+    // (a random one each launch, among books you rated 4★ or more).
+    final favourites = {
+      for (final b in tasteBooks)
+        if (b.rating >= 4) b.title,
+    }.toList()..shuffle(_random);
+    for (final title in favourites) {
+      final close = ranked.where((s) => s.because == title).toList();
+      if (close.where((s) => !used.contains(s.candidate.id)).length >= 4) {
+        addRow('because', title, close);
+        break;
+      }
+    }
+
+    // More by {author} / More in {genre}: one row per search.
+    for (var i = 0; i < queries.length; i++) {
+      addRow(
+        queries[i].$1,
+        queries[i].$2,
+        ranked.where((s) => queryOf[s.candidate.id] == i),
+      );
+    }
+
+    // New authors for you: good picks by authors not on your shelves.
+    final shelfAuthors = {
+      for (final b in mine) TasteModel.authorKey(b.book.author),
+    };
+    addRow(
+      'discover',
+      '',
+      ranked.where(
+        (s) => !shelfAuthors.contains(TasteModel.authorKey(s.candidate.author)),
+      ),
+    );
+
+    rows.shuffle(_random);
+    if (top.isNotEmpty) {
+      rows.insert(0, RecRow(kind: 'top', name: '', picks: top));
+    }
+    return ForYouFeed(rows: rows, ratedCount: rated, model: model.usefulModel);
   }
 
-  Future<List<Book>> _google(String query) async {
+  /// Embeddings for your shelf books: from the cache when possible,
+  /// otherwise look up genres + description and embed them (first time only).
+  Future<Map<String, Embedded>> _embedShelf(List<ShelfBook> books) async {
+    final result = await _embeddings
+        .lookup([for (final b in books) b.book.id])
+        .catchError((_) => <String, Embedded>{});
+    final missing = books.where((b) => !result.containsKey(b.book.id)).toList();
+    if (missing.isEmpty) return result;
+
+    final details = await Future.wait(
+      missing.map(
+        (b) => _details.load(b.book).catchError((_) => const BookDetails()),
+      ),
+    );
+    final added = await _embeddings.embed({
+      for (var i = 0; i < missing.length; i++)
+        missing[i].book.id: BookToEmbed(
+          text: EmbeddingService.bookText(
+            title: missing[i].book.title,
+            author: missing[i].book.author,
+            genres: details[i].categories,
+            description: details[i].description ?? missing[i].book.description,
+          ),
+          genres: details[i].categories,
+        ),
+    });
+    return {...result, ...added};
+  }
+
+  /// Drops other editions/translations: same author and nearly the same
+  /// text as a book on your shelf or a better-ranked pick.
+  static List<CandidateScore> _dropOtherEditions(
+    List<CandidateScore> ranked,
+    List<TasteBook> shelf,
+  ) {
+    final byAuthor = <String, List<List<double>>>{};
+    for (final b in shelf) {
+      byAuthor
+          .putIfAbsent(TasteModel.authorKey(b.author), () => [])
+          .add(b.vector);
+    }
+    final kept = <CandidateScore>[];
+    for (final s in ranked) {
+      final same = byAuthor.putIfAbsent(
+        TasteModel.authorKey(s.candidate.author),
+        () => [],
+      );
+      if (same.any((v) => _dot(v, s.candidate.vector) >= _duplicateSimilarity))
+        continue;
+      same.add(s.candidate.vector);
+      kept.add(s);
+    }
+    return kept;
+  }
+
+  Future<List<_Found>> _google(String query, {int startIndex = 0}) async {
     final uri = Uri.https('www.googleapis.com', '/books/v1/volumes', {
       'q': query,
-      'maxResults': '30',
+      'maxResults': '40',
+      'startIndex': '$startIndex',
       'printType': 'books',
-      'orderBy': 'relevance',
       if (_googleKey.isNotEmpty) 'key': _googleKey,
     });
     final response = await http.get(uri).timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) return [];
     final items = (jsonDecode(response.body)['items'] as List?) ?? [];
-    return [
+    final found = [
       for (final item in items)
-        if (item is Map<String, dynamic>) Book.fromGoogleBooks(item),
+        if (item is Map<String, dynamic>)
+          _Found(
+            Book.fromGoogleBooks(item),
+            [
+              for (final c
+                  in ((item['volumeInfo'] as Map?)?['categories'] as List?) ??
+                      [])
+                ...c.toString().split(' / '),
+            ].toSet().toList(),
+          ),
     ];
+    // A random page can come back nearly empty: fall back to the first page.
+    if (found.length < 6 && startIndex > 0) return _google(query);
+    return found;
   }
 
-  static List<String> _top(Map<String, double> scores, int n) {
-    final positive = scores.entries.where((e) => e.value > 0).toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return positive.take(n).map((e) => e.key).toList();
+  /// Picks [count] names at random from the [pool] best-scoring ones.
+  /// A higher score means a better chance of being picked.
+  List<String> _drawFrom(
+    Map<String, double> scores, {
+    required int pool,
+    required int count,
+  }) {
+    final remaining =
+        (scores.entries.where((e) => e.value > 0).toList()
+              ..sort((a, b) => b.value.compareTo(a.value)))
+            .take(pool)
+            .toList();
+    final picked = <String>[];
+    while (picked.length < count && remaining.isNotEmpty) {
+      final total = remaining.fold<double>(0, (sum, e) => sum + e.value);
+      var roll = _random.nextDouble() * total;
+      var index = 0;
+      while (index < remaining.length - 1 && roll >= remaining[index].value) {
+        roll -= remaining[index].value;
+        index++;
+      }
+      picked.add(remaining.removeAt(index).key);
+    }
+    return picked;
+  }
+
+  /// A random number around 0 (bell curve, mostly between -2 and 2).
+  double _gaussian() {
+    final u = 1 - _random.nextDouble();
+    return sqrt(-2 * log(u)) * cos(2 * pi * _random.nextDouble());
+  }
+
+  static double _dot(List<double> a, List<double> b) {
+    var s = 0.0;
+    for (var i = 0; i < a.length; i++) {
+      s += a[i] * b[i];
+    }
+    return s;
   }
 
   /// Same book in another edition: compare simplified title + first author.
@@ -137,17 +414,27 @@ class RecommendService {
     return '${title.replaceAll(RegExp(r'[^a-z0-9가-힣]'), '')}|${author.trim()}';
   }
 
-  /// Subjects that say nothing about taste.
-  static bool _usableSubject(String s) {
+  /// Genres that say nothing about taste.
+  static bool _usableGenre(String g) {
     const skip = {
       'fiction',
       'general',
+      'nonfiction',
       'accessible book',
       'in library',
       'large type books',
     };
-    return !skip.contains(s.toLowerCase()) &&
-        !s.contains(':') &&
-        s.length <= 40;
+    return g.isNotEmpty &&
+        !skip.contains(g) &&
+        !g.contains(':') &&
+        g.length <= 40;
   }
+}
+
+/// A search result plus its genres.
+class _Found {
+  _Found(this.book, this.genres);
+
+  final Book book;
+  final List<String> genres;
 }

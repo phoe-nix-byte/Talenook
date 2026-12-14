@@ -127,6 +127,19 @@ const _ko = {
   'More in {name}': '{name} 분야 추천',
   'Refresh picks': '추천 새로고침',
   'Could not load picks for you.': '추천을 불러오지 못했어요.',
+    // For you (ML) — paste these inside const _ko = { ... }, under the other For you lines
+  'Rate more books': '책을 더 평가해 주세요',
+  'Rate books you have read, and picks made for your taste will show up here.':
+      '읽은 책에 별점을 주면 내 취향에 맞춘 추천이 여기에 나타나요.',
+  'Rate books': '책 평가하러 가기',
+  'Because you liked {name}': '{name}을(를) 좋아했다면',
+  'New authors for you': '새로 만나볼 작가',
+  'Top picks for you': '나를 위한 추천',
+  'Ranked by a model trained on your {n} ratings (typical error ±{mae}★).':
+      '내 평점 {n}개로 학습한 모델로 순위를 매겼어요 (평균 오차 ±{mae}★).',
+  'Ranked by similarity. Predicted ratings appear once they beat a simple guess.':
+      '비슷한 순서로 골랐어요. 예상 평점은 단순 추정보다 정확해지면 나타나요.',
+
 
   // One-line note (book page)
   'One-line note': '한 줄 노트',
