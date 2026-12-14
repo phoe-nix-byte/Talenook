@@ -1,6 +1,14 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+// From supabase.env.json (flutter run --dart-define-from-file=supabase.env.json)
+const _googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+const _googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
+// GoogleSignIn may only be set up once per app run.
+Future<void>? _googleReady;
 
 /// Email + password sign in, with a switch to create an account.
 class AuthScreen extends StatefulWidget {
@@ -58,18 +66,57 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _signInWithGoogle() async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      await Supabase.instance.client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        // Web: come back to this same page.
-        // iOS/Android: come back into the app through its deep link.
-        redirectTo: kIsWeb
-            ? Uri.base.origin
-            : 'io.talenook.app://login-callback',
-      );
+      if (kIsWeb) {
+        // Web (Chrome): the browser flow still works fine there.
+        await Supabase.instance.client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: Uri.base.origin,
+        );
+      } else {
+        await _nativeGoogleSignIn();
+      }
+      // On success, AuthGate in main.dart switches to the home screen.
+    } on GoogleSignInException catch (error) {
+      // Closing the Google sheet is not an error.
+      if (error.code != GoogleSignInExceptionCode.canceled) {
+        _showMessage('Google sign-in failed: ${error.description ?? error.code.name}');
+      }
     } on AuthException catch (error) {
       _showMessage(error.message);
+    } catch (error) {
+      _showMessage('Something went wrong: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// iPhone / Android: Google's own sign-in sheet, no browser, no QR code.
+  Future<void> _nativeGoogleSignIn() async {
+    const scopes = ['email', 'profile'];
+    final google = GoogleSignIn.instance;
+    // Empty = not in supabase.env.json; then iOS reads GIDClientID /
+    // GIDServerClientID from Info.plist instead.
+    await (_googleReady ??= google.initialize(
+      clientId: _googleIosClientId.isEmpty ? null : _googleIosClientId,
+      serverClientId: _googleWebClientId.isEmpty ? null : _googleWebClientId,
+    ));
+
+    final account = await google.authenticate(scopeHint: scopes);
+    final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      throw const AuthException('Google did not return an ID token.');
+    }
+    final authorization =
+        await account.authorizationClient.authorizationForScopes(scopes);
+
+    await Supabase.instance.client.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      accessToken: authorization?.accessToken,
+    );
   }
 
   void _showMessage(String message) {

@@ -69,10 +69,17 @@
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>io.talenook.app</string>
+					<string>com.googleusercontent.apps.889610438981-7pfpce93l5jbhbljoe3n1o5etqjdjkuj</string>
 				</array>
+				<key>GIDClientID</key>
+				<string>889610438981-7pfpce93l5jbhbljoe3n1o5etqjdjkuj.apps.googleusercontent.com</string>
+				<key>GIDServerClientID</key>
+				<string>889610438981-mfq146um6rl9oon6opcvgfpcdt9iqv7o.apps.googleusercontent.com</string>
 			</dict>
 		</array>
 		<key>FlutterDeepLinkingEnabled</key>
