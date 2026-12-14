@@ -1,15 +1,28 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/tr.dart';
 import '../models/book.dart';
 import '../services/recommend_service.dart';
+import '../services/taste_model.dart';
 import '../widgets/book_cover.dart';
 import 'book_page.dart';
 
-/// For you tab: rows of book picks based on the books you rated.
-/// Tap a book to open its page (and add it to a shelf there).
+/// For you tab.
+///
+/// Fewer than 8 rated books: a "Rate more books" card with a progress bar
+/// (x / 8) and a button to My Bookshelf.
+/// 8 or more: rows of picks ranked by a model that learned your taste from
+/// your ratings. New picks on every launch, pull down, or "Refresh picks".
 class ForYouTab extends StatefulWidget {
-  const ForYouTab({super.key});
+  const ForYouTab({required this.onRateBooks, required this.opened, super.key});
+
+  /// Goes to My Bookshelf (from the "Rate more books" card).
+  final VoidCallback onRateBooks;
+
+  /// Ticks each time you open the For you tab, so the card can update
+  /// after you've rated more books.
+  final ValueListenable<int> opened;
 
   @override
   State<ForYouTab> createState() => _ForYouTabState();
@@ -17,23 +30,36 @@ class ForYouTab extends StatefulWidget {
 
 class _ForYouTabState extends State<ForYouTab> {
   final _service = RecommendService();
-  List<RecRow>? _rows; // null while loading
+  ForYouFeed? _feed; // null while loading
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    widget.opened.addListener(_onOpened);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.opened.removeListener(_onOpened);
+    super.dispose();
+  }
+
+  /// Back on the tab while the "Rate more books" card is showing: check
+  /// again, maybe you've rated enough books now.
+  void _onOpened() {
+    if (_feed?.needsRatings ?? false) _load();
   }
 
   Future<void> _load() async {
     setState(() {
-      _rows = null;
+      _feed = null;
       _error = null;
     });
     try {
-      final rows = await _service.forYou();
-      if (mounted) setState(() => _rows = rows);
+      final feed = await _service.forYou();
+      if (mounted) setState(() => _feed = feed);
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
     }
@@ -46,14 +72,14 @@ class _ForYouTabState extends State<ForYouTab> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = _rows;
+    final feed = _feed;
     if (_error != null) {
       return _Message(
         text: '${tr(context, 'Could not load picks for you.')}\n$_error',
         onRetry: _load,
       );
     }
-    if (rows == null) {
+    if (feed == null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -65,7 +91,13 @@ class _ForYouTabState extends State<ForYouTab> {
         ),
       );
     }
-    if (rows.isEmpty) {
+    if (feed.needsRatings) {
+      return _RateMoreCard(
+        rated: feed.ratedCount,
+        onRateBooks: widget.onRateBooks,
+      );
+    }
+    if (feed.rows.isEmpty) {
       return _Message(
         text: tr(
           context,
@@ -79,7 +111,14 @@ class _ForYouTabState extends State<ForYouTab> {
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          for (final row in rows) _row(row),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              _caption(feed),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          for (final row in feed.rows) _row(row),
           Center(
             child: TextButton.icon(
               onPressed: _load,
@@ -92,11 +131,32 @@ class _ForYouTabState extends State<ForYouTab> {
     );
   }
 
+  /// One line under the tab saying how the picks were ranked.
+  String _caption(ForYouFeed feed) {
+    final model = feed.model;
+    if (model != null) {
+      return trf(
+        context,
+        'Ranked by a model trained on your {n} ratings (typical error ±{mae}★).',
+        {'n': '${feed.ratedCount}', 'mae': model.looError.toStringAsFixed(1)},
+      );
+    }
+    return tr(
+      context,
+      'Ranked by similarity. Predicted ratings appear once they beat a simple guess.',
+    );
+  }
+
   /// One row: a title, then covers you can scroll sideways.
   Widget _row(RecRow row) {
-    final title = row.kind == 'author'
-        ? trf(context, 'More by {name}', {'name': row.name})
-        : trf(context, 'More in {name}', {'name': row.name});
+    final title = switch (row.kind) {
+      'top' => tr(context, 'Top picks for you'),
+      'because' => trf(context, 'Because you liked {name}', {'name': row.name}),
+      'author' => trf(context, 'More by {name}', {'name': row.name}),
+      'discover' => tr(context, 'New authors for you'),
+      _ => trf(context, 'More in {name}', {'name': row.name}),
+    };
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
@@ -104,32 +164,44 @@ class _ForYouTabState extends State<ForYouTab> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+            child: Text(title, style: textTheme.titleMedium),
           ),
           SizedBox(
-            height: 210,
+            height: 230,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: row.books.length,
+              itemCount: row.picks.length,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
-                final book = row.books[index];
+                final pick = row.picks[index];
                 return SizedBox(
                   width: 100,
                   child: InkWell(
-                    onTap: () => _open(book),
+                    onTap: () => _open(pick.book),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        BookCover(url: book.coverUrl, width: 100, height: 150),
+                        BookCover(
+                          url: pick.book.coverUrl,
+                          width: 100,
+                          height: 150,
+                        ),
                         const SizedBox(height: 6),
                         Text(
-                          book.title,
+                          pick.book.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: textTheme.bodySmall,
                         ),
+                        if (pick.predicted != null)
+                          Text(
+                            '★ ${pick.predicted!.toStringAsFixed(1)}',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -138,6 +210,74 @@ class _ForYouTabState extends State<ForYouTab> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown until you've rated enough books for the model to learn from.
+class _RateMoreCard extends StatelessWidget {
+  const _RateMoreCard({required this.rated, required this.onRateBooks});
+
+  final int rated;
+  final VoidCallback onRateBooks;
+
+  @override
+  Widget build(BuildContext context) {
+    const goal = TasteModel.minRatings;
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_awesome,
+                  size: 40,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  tr(context, 'Rate more books'),
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  tr(
+                    context,
+                    'Rate books you have read, and picks made for your taste will show up here.',
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: (rated / goal).clamp(0, 1).toDouble(),
+                    minHeight: 8,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${rated.clamp(0, goal)} / $goal',
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: onRateBooks,
+                  icon: const Icon(Icons.star_outline),
+                  label: Text(tr(context, 'Rate books')),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
