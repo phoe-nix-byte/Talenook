@@ -6,7 +6,7 @@ Booknest is a personal reading tracker built with [Streamlit](https://streamlit.
 Find books, put them on your shelves, track your progress, rate what you read,
 and see your reading stats, in English or Korean, in light or dark mode.
 
-Built with [Streamlit](https://streamlit.io), [Flutter](https://flutter.dev/) (login, database, Edge Functions), and [Supabase](https://supabase.com/).
+Built with [Streamlit](https://streamlit.io), [Flutter](https://flutter.dev/), and [Supabase](https://supabase.com/) (login, database, Edge Functions).
 
 ## Running it
 
