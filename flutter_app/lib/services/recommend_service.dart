@@ -61,6 +61,7 @@ class ForYouFeed {
 /// For you, version 2 (machine learning).
 ///
 /// 1. Your shelf books -> embeddings (Edge Function, cached in Supabase).
+///    The function also looks each book up on Hardcover for genres + moods.
 /// 2. TasteModel learns from your ratings: predicted stars (Ridge),
 ///    taste vector, author score, genre score.
 /// 3. Candidates: books by authors and in genres you like (Google Books),
@@ -188,6 +189,9 @@ class RecommendService {
             description: f.book.description,
           ),
           genres: f.genres,
+          title: f.book.title,
+          author: f.book.author,
+          isbn: f.isbn,
         ),
     });
     final candidates = [
@@ -196,7 +200,9 @@ class RecommendService {
           Candidate(
             id: f.book.id,
             author: f.book.author,
-            genres: f.genres,
+            // Genres from the function: Hardcover's when it found the book,
+            // so they use the same names as your shelf books' genres.
+            genres: candEmb[f.book.id]!.genres,
             vector: candEmb[f.book.id]!.vector,
           ),
     ];
@@ -307,6 +313,9 @@ class RecommendService {
             description: details[i].description ?? missing[i].book.description,
           ),
           genres: details[i].categories,
+          title: missing[i].book.title,
+          author: missing[i].book.author,
+          isbn: details[i].isbn,
         ),
     });
     return {...result, ...added};
@@ -360,11 +369,26 @@ class RecommendService {
                       [])
                 ...c.toString().split(' / '),
             ].toSet().toList(),
+            _isbn(item),
           ),
     ];
     // A random page can come back nearly empty: fall back to the first page.
     if (found.length < 6 && startIndex > 0) return _google(query);
     return found;
+  }
+
+  /// ISBN-13 (or ISBN-10) of a Google Books result, if it has one.
+  static String? _isbn(Map<String, dynamic> item) {
+    final ids =
+        ((item['volumeInfo'] as Map?)?['industryIdentifiers'] as List?) ?? [];
+    for (final type in ['ISBN_13', 'ISBN_10']) {
+      for (final id in ids) {
+        if (id is Map && id['type'] == type) {
+          return id['identifier']?.toString();
+        }
+      }
+    }
+    return null;
   }
 
   /// Picks [count] names at random from the [pool] best-scoring ones.
@@ -431,10 +455,11 @@ class RecommendService {
   }
 }
 
-/// A search result plus its genres.
+/// A search result plus its genres and ISBN.
 class _Found {
-  _Found(this.book, this.genres);
+  _Found(this.book, this.genres, [this.isbn]);
 
   final Book book;
   final List<String> genres;
+  final String? isbn;
 }
