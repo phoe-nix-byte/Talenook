@@ -20,7 +20,7 @@
 - ML For you: sentence-transformer embeddings and a personal rating model
 
 ## v4.2
-- Logo, favicon and CI
+- Logo, favicon and CI 
 
 ## v4.1
 - Splash screen with a random author quote on open
