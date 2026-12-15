@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/tr.dart';
 import '../models/profile.dart';
 import '../services/profile_service.dart';
+import '../services/app_settings.dart';
 
 /// Profile tab: photo, name, email, settings (language and
 /// dark mode), sign out and delete account.
@@ -211,6 +212,7 @@ class _ProfileTabState extends State<ProfileTab> {
         Card(
           child: Column(
             children: [
+              if (AppSettings.koreanEnabled)
               ListTile(
                 leading: const Icon(Icons.language),
                 title: Text(tr(context, 'Language')),

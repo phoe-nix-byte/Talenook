@@ -111,6 +111,14 @@ class _BookNotesSectionState extends State<BookNotesSection> {
       );
   }
 
+  Future<void> _copy(BookNote note) async {
+    final text = note.page == null
+        ? note.body
+        : '${note.body} (p. ${note.page})';
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) _showMessage(tr(context, 'Note copied.'));
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -170,6 +178,7 @@ class _BookNotesSectionState extends State<BookNotesSection> {
                       )
                     : _NoteCard(
                         note: note,
+                        onCopy: () => _copy(note),
                         onEdit: () => setState(() => _editingId = note.id),
                         onDelete: () => _delete(note),
                       ),
@@ -248,11 +257,13 @@ Widget _pageField(TextEditingController controller) {
 class _NoteCard extends StatelessWidget {
   const _NoteCard({
     required this.note,
+    required this.onCopy,
     required this.onEdit,
     required this.onDelete,
   });
 
   final BookNote note;
+  final VoidCallback onCopy;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -279,7 +290,7 @@ class _NoteCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                SelectableText(
                   note.body,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontStyle: FontStyle.italic,
@@ -298,8 +309,17 @@ class _NoteCard extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, size: 20),
-            onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+            onSelected: (value) {
+              if (value == 'copy') {
+                onCopy();
+              } else if (value == 'edit') {
+                onEdit();
+              } else {
+                onDelete();
+              }
+            },
             itemBuilder: (context) => [
+              PopupMenuItem(value: 'copy', child: Text(tr(context, 'Copy'))),
               PopupMenuItem(value: 'edit', child: Text(tr(context, 'Edit'))),
               PopupMenuItem(
                 value: 'delete',

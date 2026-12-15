@@ -6,13 +6,14 @@ import '../models/book_note.dart';
 class NoteService {
   final _db = Supabase.instance.client;
 
-  /// Newest note first.
+  /// In page order. Notes with no page come last.
   Future<List<BookNote>> notesFor(int userBookId) async {
     final rows = await _db
         .from('book_notes')
         .select('id, body, page, created_at')
         .eq('user_book_id', userBookId)
-        .order('created_at', ascending: false);
+        .order('page', ascending: true, nullsFirst: false)
+        .order('created_at', ascending: true);
     return [for (final row in rows) BookNote.fromRow(row)];
   }
 
