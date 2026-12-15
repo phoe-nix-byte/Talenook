@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 
 import '../l10n/tr.dart';
 
@@ -102,6 +103,10 @@ class _SwipeToRemoveState extends State<SwipeToRemove>
             ),
             // The row itself, sliding left as you swipe.
             GestureDetector(
+              supportedDevices: const {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.stylus,
+              },
               onHorizontalDragUpdate: _drag,
               onHorizontalDragEnd: _release,
               child: AnimatedBuilder(

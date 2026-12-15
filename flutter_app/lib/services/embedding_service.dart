@@ -10,10 +10,22 @@ class Embedded {
 
 /// What to embed for one book.
 class BookToEmbed {
-  const BookToEmbed({required this.text, this.genres = const []});
+  const BookToEmbed({
+    required this.text,
+    this.genres = const [],
+    this.title = '',
+    this.author = '',
+    this.isbn,
+  });
 
   final String text;
   final List<String> genres;
+
+  /// Title, author and ISBN let the function find the book on Hardcover
+  /// (better genres and moods). All optional.
+  final String title;
+  final String author;
+  final String? isbn;
 }
 
 /// Turns books into embeddings with the `embed-books` Edge Function.
@@ -55,7 +67,14 @@ class EmbeddingService {
     final items = [
       for (final e in books.entries)
         if (e.value.text.trim().isNotEmpty)
-          {'id': e.key, 'text': e.value.text, 'genres': e.value.genres},
+          {
+            'id': e.key,
+            'text': e.value.text,
+            'genres': e.value.genres,
+            'title': e.value.title,
+            'author': e.value.author,
+            if (e.value.isbn != null) 'isbn': e.value.isbn!,
+          },
     ];
     final parts = await Future.wait(
       _chunks(
