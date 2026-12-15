@@ -4,12 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/tr.dart';
 
 import '../models/shelf_book.dart';
+
 import '../services/shelf_service.dart';
+
 import '../widgets/book_cover.dart';
 import '../widgets/reading_card.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/swipe_to_remove.dart';
+
 import 'book_page.dart';
 
 /// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
@@ -177,12 +181,17 @@ class _BookshelfTabState extends State<BookshelfTab> {
           if (reading.isNotEmpty) ...[
             _sectionTitle(tr(context, 'Currently reading')),
             for (final item in reading)
-              ReadingCard(
-                key: ValueKey('${item.id}:${item.pagesRead}'),
-                item: item,
-                onOpen: () => _openBook(item),
-                onSave: (page) => _saveProgress(item, page),
+              SwipeToRemove(
+                key: ValueKey('swipe-${item.id}'),
+                margin: const EdgeInsets.only(bottom: 12),
                 onRemove: () => _remove(item),
+                child: ReadingCard(
+                  key: ValueKey('${item.id}:${item.pagesRead}'),
+                  item: item,
+                  onOpen: () => _openBook(item),
+                  onSave: (page) => _saveProgress(item, page),
+                  onRemove: () => _remove(item),
+                ),
               ),
           ],
           _sectionTitle(tr(context, 'Shelves')),
@@ -329,45 +338,51 @@ class _BookshelfTabState extends State<BookshelfTab> {
         const SizedBox(height: 12),
         if (books.isEmpty) Text(tr(context, 'No books on this shelf yet.')),
         for (final item in books)
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(8),
-              onTap: () => _openBook(item),
-              leading: BookCover(url: item.book.coverUrl),
-              title: Text(item.book.title),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.book.author),
-                  // Rate books you finished or decided against.
-                  if (shelf == 'Read' || shelf == 'Not for me')
-                    StarRating(
-                      rating: item.rating,
-                      onChanged: (value) => _rate(item, value),
-                    ),
-                ],
-              ),
-              trailing: PopupMenuButton<String>(
-                tooltip: tr(context, 'Move or remove'),
-                onSelected: (choice) =>
-                    choice == 'remove' ? _remove(item) : _move(item, choice),
-                itemBuilder: (context) => [
-                  for (final other in ShelfService.shelves)
-                    if (other != shelf)
-                      PopupMenuItem(
-                        value: other,
-                        child: Text(
-                          trf(context, 'Move to {shelf}', {
-                            'shelf': '${_icons[other]} ${tr(context, other)}',
-                          }),
-                        ),
+          SwipeToRemove(
+            key: ValueKey('swipe-${item.id}'),
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            onRemove: () => _remove(item),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(8),
+                onTap: () => _openBook(item),
+                leading: BookCover(url: item.book.coverUrl),
+                title: Text(item.book.title),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.book.author),
+                    // Rate books you finished or decided against.
+                    if (shelf == 'Read' || shelf == 'Not for me')
+                      StarRating(
+                        rating: item.rating,
+                        onChanged: (value) => _rate(item, value),
                       ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text(tr(context, 'Remove')),
-                  ),
-                ],
+                  ],
+                ),
+                trailing: PopupMenuButton<String>(
+                  tooltip: tr(context, 'Move or remove'),
+                  onSelected: (choice) =>
+                      choice == 'remove' ? _remove(item) : _move(item, choice),
+                  itemBuilder: (context) => [
+                    for (final other in ShelfService.shelves)
+                      if (other != shelf)
+                        PopupMenuItem(
+                          value: other,
+                          child: Text(
+                            trf(context, 'Move to {shelf}', {
+                              'shelf': '${_icons[other]} ${tr(context, other)}',
+                            }),
+                          ),
+                        ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text(tr(context, 'Remove')),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
