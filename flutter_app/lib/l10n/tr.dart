@@ -170,6 +170,7 @@ const _ko = {
   'Current page': '현재 쪽',
   'Update': '업데이트',
   'Update page': '쪽수 기록',
+  'Reading progress': '읽기 진행 상황',
   'Page {read} of {pages}': '{pages}쪽 중 {read}쪽',
   'Progress saved.': '진행 상황을 저장했어요.',
   'Could not save your progress:': '진행 상황을 저장하지 못했어요:',

@@ -5,10 +5,13 @@ import '../l10n/tr.dart';
 import '../models/book.dart';
 import '../models/book_details.dart';
 import '../models/shelf_book.dart';
+
 import '../services/book_details_service.dart';
 import '../services/shelf_service.dart';
+
 import '../widgets/book_cover.dart';
 import '../widgets/book_notes_section.dart';
+import '../widgets/progress_card.dart';
 import '../widgets/star_rating.dart';
 
 /// Layout switch: true = cover on top and everything centered,
@@ -124,6 +127,19 @@ class _BookPageState extends State<BookPage> {
                 ),
               const SizedBox(height: 16),
               _yourShelf(),
+              // Currently reading: update your page right here.
+              if (_entry?.shelf == 'Reading') ...[
+                const SizedBox(height: 12),
+                ProgressCard(
+                  key: ValueKey('progress-${_entry!.id}-${_entry!.pagesRead}'),
+                  item: _entry!,
+                  busy: _busy,
+                  onSave: (page) => _change(
+                    () => _shelves.updateProgress(_entry!, page),
+                    tr(context, 'Progress saved.'),
+                  ),
+                ),
+              ],
               if (_entry != null) ...[
                 const SizedBox(height: 12),
                 BookNotesSection(
