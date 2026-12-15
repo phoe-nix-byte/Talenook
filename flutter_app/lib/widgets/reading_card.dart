@@ -52,7 +52,7 @@ class _ReadingCardState extends State<ReadingCard> {
     final text = theme.textTheme;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
       color: colors.surfaceContainerHighest,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
