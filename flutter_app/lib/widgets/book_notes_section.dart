@@ -203,7 +203,7 @@ class _BookNotesSectionState extends State<BookNotesSection> {
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: tr(context, 'Write a line or thought you loved…'),
+              hintText: tr(context, 'Passages That Stayed With Me'),
               filled: true,
               fillColor: theme.colorScheme.surface,
               border: OutlineInputBorder(

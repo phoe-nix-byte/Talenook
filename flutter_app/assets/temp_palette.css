@@ -1,0 +1,36 @@
+/* Temporary color ideas for the app rebrand (2026-12-16). */
+:root {
+  /* A little reading room: suggested app-wide palette */
+  --background: #F5F0E7;
+  --surface: #FFFCF7;
+  --primary-text: #49392F;
+  --secondary-text: #897969;
+  --primary-accent: #87634F;
+  --secondary-accent: #A5AA91;
+  --soft-highlight: #E8DDD0;
+  --border: #E4DBCF;
+
+  /* Warm editorial: The Reading Room */
+  --marginalia-warm-ivory: #F0E8D9;
+  --marginalia-book-brown: #674A3B;
+  --marginalia-muted-taupe: #856C59;
+  --marginalia-cognac: #A47759;
+
+  /* Soft minimal: Book & Birch */
+  --folio-sage-ivory: #E8E8DC;
+  --folio-olive: #53634D;
+  --folio-sage: #74816A;
+  --folio-pale-sage: #C8CBB9;
+
+  /* Vintage playful: BookPlate */
+  --dogear-paper-beige: #E9D8C8;
+  --dogear-chestnut: #80513C;
+  --dogear-warm-brown: #916D56;
+  --dogear-terracotta: #C28B68;
+
+  /* Poetic understated: PaperTrail */
+  --morrow-dusty-cream: #EAE1DC;
+  --morrow-dusty-burgundy: #794B50;
+  --morrow-muted-rose: #926B6B;
+  --morrow-rose-taupe: #B99A91;
+}

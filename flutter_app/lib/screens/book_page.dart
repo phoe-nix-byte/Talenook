@@ -148,12 +148,17 @@ class _BookPageState extends State<BookPage> {
                   userBookId: _entry!.id,
                 ),
               ],
-              const SizedBox(height: 16),
-              BuyCard(
-                title: widget.book.title,
-                author: widget.book.author,
-                isbn: details.isbn,
-              ),
+              // Only for books you might still buy: not on a shelf yet,
+              // or on Want to read.
+              if (!_loadingEntry &&
+                  (_entry == null || _entry!.shelf == 'Want to read')) ...[
+                const SizedBox(height: 16),
+                BuyCard(
+                  title: widget.book.title,
+                  author: widget.book.author,
+                  isbn: details.isbn,
+                ),
+              ],
               const SizedBox(height: 16),
               _facts(details),
               if (details.averageRating != null &&
