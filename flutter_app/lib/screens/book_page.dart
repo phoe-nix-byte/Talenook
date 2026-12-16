@@ -13,6 +13,7 @@ import '../widgets/book_cover.dart';
 import '../widgets/book_notes_section.dart';
 import '../widgets/progress_card.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/buy_card.dart';
 
 /// Layout switch: true = cover on top and everything centered,
 /// false = cover on the left with the text beside it.
@@ -147,6 +148,12 @@ class _BookPageState extends State<BookPage> {
                   userBookId: _entry!.id,
                 ),
               ],
+              const SizedBox(height: 16),
+              BuyCard(
+                title: widget.book.title,
+                author: widget.book.author,
+                isbn: details.isbn,
+              ),
               const SizedBox(height: 16),
               _facts(details),
               if (details.averageRating != null &&

@@ -28,6 +28,7 @@ class TalenookAppBar extends StatelessWidget implements PreferredSizeWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AppBar(
       // Logo on the left on iPhone too (iOS centers titles by default).
+      automaticallyImplyActions: false,
       centerTitle: false,
       titleSpacing: 16,
       title: Row(

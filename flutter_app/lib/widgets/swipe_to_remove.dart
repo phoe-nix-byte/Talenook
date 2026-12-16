@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show GestureRecognizerFactoryWithHandlers, PointerDeviceKind;
 
 import '../l10n/tr.dart';
+
+import 'swipe_back.dart';
 
 /// iOS-style row: swipe left to show a red "Remove" button behind it,
 /// tap it to remove. Swipe right (or tap the row) to close it again.
@@ -102,13 +105,23 @@ class _SwipeToRemoveState extends State<SwipeToRemove>
               ),
             ),
             // The row itself, sliding left as you swipe.
-            GestureDetector(
-              supportedDevices: const {
-                PointerDeviceKind.touch,
-                PointerDeviceKind.stylus,
+            RawGestureDetector(
+              gestures: {
+                OneWayDragRecognizer:
+                    GestureRecognizerFactoryWithHandlers<OneWayDragRecognizer>(
+                      () => OneWayDragRecognizer(
+                        supportedDevices: const {
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.stylus,
+                        },
+                        accepts: (direction) =>
+                            direction < 0 || _open.value > 0,
+                      ),
+                      (recognizer) => recognizer
+                        ..onUpdate = _drag
+                        ..onEnd = _release,
+                    ),
               },
-              onHorizontalDragUpdate: _drag,
-              onHorizontalDragEnd: _release,
               child: AnimatedBuilder(
                 animation: _open,
                 builder: (context, child) => Transform.translate(
