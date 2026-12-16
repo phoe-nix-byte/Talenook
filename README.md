@@ -371,7 +371,7 @@ numpy
 pillow
 sentence-transformers
 ```
-Booknest needs a recent Streamlit release that includes **Components v2**
+TaleNook needs a recent Streamlit release that includes **Components v2**
 (`st.components.v2`). The live search bars (`streamlit-keyup`) and the hover star
 rating rely on it. If something doesn't show up, run `pip install -U streamlit`.
 
@@ -384,7 +384,7 @@ If the terminal shows harmless `filelock ... Exception ignored` messages, `pip i
 removes them.
 
 ### 2. Add your Google Books API key (recommended)
-Without a key, Google Books shares a tiny public quota that's often used up. Booknest
+Without a key, Google Books shares a tiny public quota that's often used up. TaleNook
 then falls back to Open Library, which works but has fewer covers and descriptions.
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/), create a project,
