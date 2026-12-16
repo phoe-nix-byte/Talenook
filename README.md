@@ -2,7 +2,7 @@
 
 *Your reading journey, at your own pace. No pressure. Just stories.*
 
-Booknest is a personal reading tracker built with [Streamlit](https://streamlit.io) and [Flutter](https://flutter.dev/).
+TaleNook is a personal reading tracker.
 Find books, put them on your shelves, track your progress, rate what you read,
 and see your reading stats, in English or Korean, in light or dark mode.
 
@@ -23,7 +23,7 @@ Tests: `flutter test`
 
 ## ✨ Features
 
-### 📚 My Bookshelf
+### 📚 Bookshelf
 - **Four shelves:** 🔖 Want to read · 📖 Reading · ✅ Read · 🚫 Not for me.
   "Not for me" is a gentle place for books you put down, so nobody feels discouraged.
 - **Currently reading** cards with a progress bar and an *Update progress / shelf* shortcut.
