@@ -40,6 +40,7 @@ class _ProfileTabState extends State<ProfileTab> {
     int? readingGoal,
     String? language,
     String? theme,
+    bool? tabLabels,
     bool quiet = false,
   }) async {
     try {
@@ -48,6 +49,7 @@ class _ProfileTabState extends State<ProfileTab> {
         readingGoal: readingGoal,
         language: language,
         theme: theme,
+        tabLabels: tabLabels,
       );
       ProfileService.applySettings(profile);
       if (mounted) setState(() => _profile = profile);
@@ -213,41 +215,48 @@ class _ProfileTabState extends State<ProfileTab> {
           child: Column(
             children: [
               if (AppSettings.koreanEnabled)
-              ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(tr(context, 'Language')),
-                // The buttons go under the label, full width, so the
-                // word "Language" never has to wrap.
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: 'system',
-                          label: Text(tr(context, 'Auto')),
-                        ),
-                        const ButtonSegment(
-                          value: 'en',
-                          label: Text('English'),
-                        ),
-                        const ButtonSegment(value: 'ko', label: Text('한국어')),
-                      ],
-                      selected: {profile.language},
-                      onSelectionChanged: (choice) =>
-                          _save(language: choice.first, quiet: true),
+                ListTile(
+                  leading: const Icon(Icons.language),
+                  title: Text(tr(context, 'Language')),
+                  // The buttons go under the label, full width, so the
+                  // word "Language" never has to wrap.
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: 'system',
+                            label: Text(tr(context, 'Auto')),
+                          ),
+                          const ButtonSegment(
+                            value: 'en',
+                            label: Text('English'),
+                          ),
+                          const ButtonSegment(value: 'ko', label: Text('한국어')),
+                        ],
+                        selected: {profile.language},
+                        onSelectionChanged: (choice) =>
+                            _save(language: choice.first, quiet: true),
+                      ),
                     ),
                   ),
                 ),
-              ),
               SwitchListTile(
                 secondary: const Icon(Icons.dark_mode_outlined),
                 title: Text(tr(context, 'Dark mode')),
                 value: profile.theme == 'dark',
                 onChanged: (on) =>
                     _save(theme: on ? 'dark' : 'light', quiet: true),
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.label_outline),
+                title: Text(tr(context, 'Show tab names')),
+                subtitle: Text(tr(context, 'Off shows icons only.')),
+                value: profile.tabLabels,
+                onChanged: (on) => _save(tabLabels: on, quiet: true),
               ),
             ],
           ),

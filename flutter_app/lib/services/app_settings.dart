@@ -13,6 +13,8 @@ class AppSettings {
   /// Light or dark. Saved in your profile as 'light' / 'dark'.
   static final themeMode = ValueNotifier<ThemeMode>(ThemeMode.light);
 
+  static final tabLabels = ValueNotifier<bool>(true);
+
   /// 'en' or 'ko', the language the app shows right now.
   static final language = ValueNotifier<String>(phoneLanguage());
 

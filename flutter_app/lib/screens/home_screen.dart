@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/tr.dart';
+import '../services/app_settings.dart';
 import '../services/profile_service.dart';
 import '../widgets/talenook_app_bar.dart';
 import 'bookshelf_tab.dart';
@@ -22,7 +23,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _titles = ['My Bookshelf', 'Search books', 'For you', 'Nearby', 'Profile'];
+  static const _titles = [
+    'My Bookshelf',
+    'Search books',
+    'For you',
+    'Nearby',
+    'Profile',
+  ];
 
   int _tab = 0;
 
@@ -87,35 +94,42 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _selectTab,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.auto_stories_outlined),
-            selectedIcon: const Icon(Icons.auto_stories),
-            label: tr(context, 'Bookshelf'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.search),
-            label: tr(context, 'Search'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            selectedIcon: const Icon(Icons.auto_awesome),
-            label: tr(context, 'For you'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            selectedIcon: const Icon(Icons.map),
-            label: tr(context, 'Nearby'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: tr(context, 'Profile'),
-          ),
-        ],
+      bottomNavigationBar: ValueListenableBuilder<bool>(
+        valueListenable: AppSettings.tabLabels,
+        builder: (context, showLabels, _) => NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _selectTab,
+          labelBehavior: showLabels
+              ? NavigationDestinationLabelBehavior.alwaysShow
+              : NavigationDestinationLabelBehavior.alwaysHide,
+          height: showLabels ? null : 64,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.auto_stories_outlined),
+              selectedIcon: const Icon(Icons.auto_stories),
+              label: tr(context, 'Bookshelf'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.search),
+              label: tr(context, 'Search'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              selectedIcon: const Icon(Icons.auto_awesome),
+              label: tr(context, 'For you'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.map_outlined),
+              selectedIcon: const Icon(Icons.map),
+              label: tr(context, 'Nearby'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: tr(context, 'Profile'),
+            ),
+          ],
+        ),
       ),
     );
   }

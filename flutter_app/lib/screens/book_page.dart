@@ -14,6 +14,7 @@ import '../widgets/book_notes_section.dart';
 import '../widgets/progress_card.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/buy_card.dart';
+import '../widgets/community_card.dart';
 
 /// Layout switch: true = cover on top and everything centered,
 /// false = cover on the left with the text beside it.
@@ -112,80 +113,100 @@ class _BookPageState extends State<BookPage> {
         builder: (context, snapshot) {
           // Show what we already know while the rest loads.
           final details = snapshot.data ?? const BookDetails();
-          return ListView(
+          return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              _header(details),
-              if (snapshot.connectionState != ConnectionState.done)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: LinearProgressIndicator(),
-                ),
-              if (snapshot.hasError)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(tr(context, 'Some details could not be loaded.')),
-                ),
-              const SizedBox(height: 16),
-              _yourShelf(),
-              // Currently reading: update your page right here.
-              if (_entry?.shelf == 'Reading') ...[
-                const SizedBox(height: 12),
-                ProgressCard(
-                  key: ValueKey('progress-${_entry!.id}-${_entry!.pagesRead}'),
-                  item: _entry!,
-                  busy: _busy,
-                  onSave: (page) => _change(
-                    () => _shelves.updateProgress(_entry!, page),
-                    tr(context, 'Progress saved.'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(details),
+                if (snapshot.connectionState != ConnectionState.done)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: LinearProgressIndicator(),
                   ),
-                ),
-              ],
-              if (_entry != null) ...[
-                const SizedBox(height: 12),
-                BookNotesSection(
-                  key: ValueKey('notes-${_entry!.id}'),
-                  userBookId: _entry!.id,
-                ),
-              ],
-              // Only for books you might still buy: not on a shelf yet,
-              // or on Want to read.
-              if (!_loadingEntry &&
-                  (_entry == null || _entry!.shelf == 'Want to read')) ...[
+                if (snapshot.hasError)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      tr(context, 'Some details could not be loaded.'),
+                    ),
+                  ),
                 const SizedBox(height: 16),
-                BuyCard(
-                  title: widget.book.title,
-                  author: widget.book.author,
-                  isbn: details.isbn,
-                ),
-              ],
-              const SizedBox(height: 16),
-              _facts(details),
-              if (details.averageRating != null &&
-                  details.ratingsCount > 0) ...[
+                _yourShelf(),
+                // Currently reading: update your page right here.
+                if (_entry?.shelf == 'Reading') ...[
+                  const SizedBox(height: 12),
+                  ProgressCard(
+                    key: ValueKey(
+                      'progress-${_entry!.id}-${_entry!.pagesRead}',
+                    ),
+                    item: _entry!,
+                    busy: _busy,
+                    onSave: (page) => _change(
+                      () => _shelves.updateProgress(_entry!, page),
+                      tr(context, 'Progress saved.'),
+                    ),
+                  ),
+                ],
+                if (_entry != null) ...[
+                  const SizedBox(height: 12),
+                  BookNotesSection(
+                    key: ValueKey('notes-${_entry!.id}'),
+                    userBookId: _entry!.id,
+                  ),
+                ],
+                // Only for books you might still buy: not on a shelf yet,
+                // or on Want to read.
+                if (!_loadingEntry &&
+                    (_entry == null || _entry!.shelf == 'Want to read')) ...[
+                  const SizedBox(height: 16),
+                  BuyCard(
+                    title: widget.book.title,
+                    author: widget.book.author,
+                    isbn: details.isbn,
+                  ),
+                ],
                 const SizedBox(height: 16),
-                _readersRating(details),
-              ],
-              if (details.categories.isNotEmpty) ...[
+                _facts(details),
+                if (details.averageRating != null &&
+                    details.ratingsCount > 0) ...[
+                  const SizedBox(height: 16),
+                  _readersRating(details),
+                ],
+                if (details.categories.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Wrap(
+                    alignment: centerBookInfo
+                        ? WrapAlignment.center
+                        : WrapAlignment.start,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final category in details.categories)
+                        Chip(label: Text(category)),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
-                Wrap(
-                  alignment: centerBookInfo
-                      ? WrapAlignment.center
-                      : WrapAlignment.start,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final category in details.categories)
-                      Chip(label: Text(category)),
-                  ],
+                _description(
+                  details,
+                  snapshot.connectionState == ConnectionState.done,
                 ),
+                // Community, at the very bottom: for books you've started.
+                if (_entry != null &&
+                    const [
+                      'Reading',
+                      'Read',
+                      'Not for me',
+                    ].contains(_entry!.shelf)) ...[
+                  const SizedBox(height: 24),
+                  CommunityCard(
+                    key: ValueKey('community-${_entry!.id}-${_entry!.shelf}'),
+                    entry: _entry!,
+                  ),
+                ],
               ],
-              const SizedBox(height: 16),
-              _description(
-                details,
-                snapshot.connectionState == ConnectionState.done,
-              ),
-            ],
+            ),
           );
         },
       ),
