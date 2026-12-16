@@ -6,6 +6,7 @@ class Profile {
     required this.readingGoal,
     required this.language,
     required this.theme,
+    this.tabLabels = true,
     this.avatarUrl,
   });
 
@@ -21,6 +22,8 @@ class Profile {
   /// 'light' or 'dark' ('system' from older rows counts as light).
   final String theme;
 
+  final bool tabLabels;
+
   /// Google profile photo, if they signed up with Google.
   final String? avatarUrl;
 
@@ -30,6 +33,7 @@ class Profile {
     readingGoal: (row['reading_goal'] as num?)?.toInt() ?? 0,
     language: row['language']?.toString() ?? 'system',
     theme: row['theme']?.toString() ?? 'light',
+    tabLabels: row['tab_labels'] as bool? ?? true,
     avatarUrl: row['avatar_url']?.toString(),
   );
 }

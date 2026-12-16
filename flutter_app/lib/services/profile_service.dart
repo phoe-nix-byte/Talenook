@@ -22,6 +22,7 @@ class ProfileService {
     int? readingGoal,
     String? language,
     String? theme,
+    bool? tabLabels,
   }) async {
     final row = await _db
         .from('profiles')
@@ -30,6 +31,7 @@ class ProfileService {
           'reading_goal': ?readingGoal,
           'language': ?language,
           'theme': ?theme,
+          'tab_labels': ?tabLabels,
         })
         .eq('id', _userId)
         .select()
@@ -48,6 +50,7 @@ class ProfileService {
     AppSettings.themeMode.value = profile.theme == 'dark'
         ? ThemeMode.dark
         : ThemeMode.light;
+    AppSettings.tabLabels.value = profile.tabLabels;
   }
 
   Future<void> signOut() async {
@@ -55,6 +58,7 @@ class ProfileService {
     // Back to the defaults on the sign-in screen.
     AppSettings.language.value = AppSettings.phoneLanguage();
     AppSettings.themeMode.value = ThemeMode.light;
+    AppSettings.tabLabels.value = true;
   }
 
   /// Permanently deletes the account and all its shelves (Apple requires this).
@@ -63,5 +67,6 @@ class ProfileService {
     await _db.auth.signOut(scope: SignOutScope.local);
     AppSettings.language.value = AppSettings.phoneLanguage();
     AppSettings.themeMode.value = ThemeMode.light;
+    AppSettings.tabLabels.value = true;
   }
 }
