@@ -19,6 +19,46 @@ Google sign-in client IDs. It's private: never commit it.
 
 Tests: `flutter test`
 
+### Extra setup for the Flutter app (maps, bookstores, Hardcover)
+
+**Google Cloud** (project "Talenook"): enable **Maps SDK for iOS**, **Maps SDK for Android**
+and **Places API (New)**, then make two API keys:
+- an **app key** (Maps SDK for iOS + Android only), which goes into the app, and
+- a **server key** (Places API (New) only), which never goes into the app.
+
+**Maps key in the app** (use your own app key, never commit a real one to a public repo):
+- iOS, `ios/Runner/AppDelegate.swift`: `import GoogleMaps`, then
+  `GMSServices.provideAPIKey("YOUR_MAPS_APP_KEY")` above `return super.application(...)`.
+  `ios/Runner/Info.plist` needs `NSLocationWhenInUseUsageDescription`.
+- Android, `android/app/src/main/AndroidManifest.xml`: the location permissions and
+  `<meta-data android:name="com.google.android.geo.API_KEY" android:value="YOUR_MAPS_APP_KEY"/>`
+  inside `<application>`.
+
+**Supabase Edge Function secrets** (Edge Functions → Secrets):
+
+| Secret | Used by | What it is |
+| --- | --- | --- |
+| `GOOGLE_PLACES_KEY` | `nearby-bookstores` | The Places server key |
+| `HARDCOVER_TOKEN` | `embed-books` | A Hardcover API token (hardcover.app → Settings → Hardcover API) |
+
+**Edge Functions:** `embed-books` (embeddings + Hardcover genres) and `nearby-bookstores`
+(bookstores near you). Paste each `index.ts` in the dashboard and deploy.
+
+**SQL to run once** (Supabase → SQL Editor), in this order:
+
+| File | What it adds |
+| --- | --- |
+| `book_hardcover.sql` | `book_hardcover` cache table (genres, moods, rating, series) |
+| `community.sql` | Readers' notes and Share your thoughts: `share_notes`, `book_comments`, reports, spoiler marks and their functions |
+| `tab_labels.sql` | `profiles.tab_labels` for the "Show tab names" setting |
+
+Packages: `flutter pub add url_launcher google_maps_flutter geolocator`. Stop the app and run
+it again after adding them (they're native plugins).
+
+Before the store release: restrict the app key to the iOS bundle ID and the Android package +
+SHA-1, and set a budget alert in Google Cloud Billing (Places searches are billed per call
+after the free monthly amount).
+
 ---
 
 ## ✨ Features
@@ -33,6 +73,8 @@ Tests: `flutter test`
   dropdown and it goes straight onto that shelf.
 - **Update / rate / notes** panel on each book: move it between shelves, update pages,
   rate it and write notes.
+- **Swipe to remove** (app): swipe a card left to show a red Remove button.
+- **Swipe back** (app): swipe right anywhere on a page to go back.
 
 ### 🔎 Search books
 - **Live dropdown search:** results appear as you type (2+ letters), each with a small cover,
@@ -49,6 +91,24 @@ Click any book on your shelves to open its page:
 - **Your rating:** hover over the stars and click. The left half of a star gives a half star (4.5 ★).
   Click your rating again to clear it.
 - **About this book:** the description, fetched once and cached.
+- **Reading progress** (app): on books you're reading, update your page in one line.
+- **My notes** (app): notes are sorted by page, and the ⋮ menu has **Copy**.
+- **Get this book** (app): on Want to read and books not on a shelf. Amazon, Kindle,
+  Barnes & Noble and Bookshop.org in the US, Amazon.ca and Indigo in Canada,
+  plus **Find it in a store nearby**.
+- **Community** (app): on Reading, Read and Not for me, at the bottom of the page.
+  It's quiet on purpose: no names, no likes, no replies.
+  - **Readers' notes:** turn on sharing for a book and your notes for it are shared
+    without your name. If you're still reading, you only see notes up to your page.
+  - **Share your thoughts:** one comment per book. Spoilers are blurred until you tap
+    them (the writer ticks the box, or two readers mark it). Report or hide anything
+    you don't want to see; three reports hide it for everyone.
+
+### 🗺 Nearby (app)
+A map of bookstores near you (Google Maps, with places from the Google Places API
+through the `nearby-bookstores` Edge Function), with a list showing each store's distance
+and address. **Directions** opens Apple Maps on iPhone and Google Maps on Android. Opened from a
+book, chains like Barnes & Noble and Indigo get a **Check stock** link.
 
 ### ✨ For you
 A personal ML recommender. It embeds book descriptions with a sentence-transformer, ranks
@@ -75,6 +135,10 @@ Every time the app opens you get a fresh mix.
 - gte-small is built into Supabase Edge Functions (no API key, no cost per
   call). It's the same size as the `all-MiniLM-L6-v2` model the Streamlit
   version uses. It only understands **English**, so Korean books match less well.
+- Before embedding, the function looks each book up on **Hardcover** and adds
+  its community genres and moods (Fantasy, Thriller… dark, funny…) to the text and
+  the genre list, so your books and the picks use the same genre names. Lookups are
+  cached in `book_hardcover`; the `HARDCOVER_TOKEN` stays in Supabase, never in the app.
 - Embeddings are saved in the `book_embeddings` table, together with each
   book's genres, so every book is only processed once.
 - "How similar are two books?" = **cosine similarity** = multiply their
@@ -184,6 +248,10 @@ books finished per month, your rating spread, and your most-read authors.
 The gear icon in the top-left opens:
 - **Language:** English / 한국어. The whole interface switches to Korean.
 - **Dark mode:** a warm dark theme.
+- **Show tab names** (app, Profile → Settings): turn it off for icons only.
+
+The Flutter app's first release is **English only (US and Canada)**. Korean is still in
+`lib/l10n/tr.dart`, just hidden: set `AppSettings.koreanEnabled = true` to bring it back.
 
 ### 🤖 How "For you" works (machine learning)
 
