@@ -12,12 +12,14 @@ import '../widgets/reading_card.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shelf_add_bar.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/swipe_back.dart';
 import '../widgets/swipe_to_remove.dart';
+import '../widgets/talenook_app_bar.dart';
 
 import 'book_page.dart';
 
-/// My Bookshelf tab: your five shelves. Tap a shelf to see its books;
-/// use the ⋮ menu on a book to move it to another shelf or remove it.
+/// My Bookshelf tab: your five shelves. Tap a shelf to open it (swipe
+/// right to go back); use the ⋮ menu on a book to move it to another shelf or remove it.
 class BookshelfTab extends StatefulWidget {
   const BookshelfTab({required this.reset, super.key});
 
@@ -38,7 +40,12 @@ class _BookshelfTabState extends State<BookshelfTab> {
 
   final _service = ShelfService();
   List<ShelfBook> _books = [];
-  String? _openShelf; // null = show all shelves
+
+  /// The open shelf's page, if one is open.
+  SwipeBackPageRoute<void>? _shelfRoute;
+
+  /// Ticks after every reload, so an open shelf page shows the new books.
+  final _changed = ValueNotifier<int>(0);
   String _query = ''; // text in "Search books on your shelves"
   final _queryController = TextEditingController();
   bool _loading = true;
@@ -55,19 +62,39 @@ class _BookshelfTabState extends State<BookshelfTab> {
   void dispose() {
     widget.reset.removeListener(_onReset);
     _queryController.dispose();
+    _changed.dispose();
     super.dispose();
   }
 
   void _onReset() {
-    setState(() => _openShelf = null);
+    // Close the open shelf (if any), like before.
+    final route = _shelfRoute;
+    if (route != null && route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
+    _shelfRoute = null;
     _load();
+  }
+
+  /// Opens one shelf as its own page, so you can swipe right to go back.
+  void _openShelf(String shelf) {
+    final route = SwipeBackPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: const TalenookAppBar(),
+        body: ValueListenableBuilder<int>(
+          valueListenable: _changed,
+          builder: (_, _, _) =>
+              RefreshIndicator(onRefresh: _load, child: _oneShelf(shelf)),
+        ),
+      ),
+    );
+    _shelfRoute = route;
+    Navigator.of(context).push(route);
   }
 
   /// Opens the book page, then reloads in case you changed the shelf there.
   Future<void> _openBook(ShelfBook item) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => BookPage(book: item.book)));
+    await openPage<void>(context, BookPage(book: item.book));
     _load();
   }
 
@@ -80,6 +107,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
       if (mounted) setState(() => _error = '$error');
     } finally {
       if (mounted) setState(() => _loading = false);
+      if (mounted) _changed.value++;
     }
   }
 
@@ -145,10 +173,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: _openShelf == null ? _allShelves() : _oneShelf(_openShelf!),
-    );
+    return RefreshIndicator(onRefresh: _load, child: _allShelves());
   }
 
   /// The main page: search your shelves, Currently reading, then Shelves.
@@ -252,7 +277,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => setState(() => _openShelf = shelf),
+        onTap: () => _openShelf(shelf),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -324,7 +349,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => setState(() => _openShelf = null),
+            onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.arrow_back),
             label: Text(tr(context, 'All shelves')),
           ),

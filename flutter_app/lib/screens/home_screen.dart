@@ -7,6 +7,7 @@ import 'bookshelf_tab.dart';
 import 'for_you_tab.dart';
 import 'profile_tab.dart';
 import 'search_tab.dart';
+import 'nearby_view.dart';
 
 /// The main page after signing in: a bottom bar with four tabs.
 ///
@@ -21,12 +22,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _titles = ['My Bookshelf', 'Search books', 'For you', 'Profile'];
+  static const _titles = ['My Bookshelf', 'Search books', 'For you', 'Nearby', 'Profile'];
 
   int _tab = 0;
 
   /// One page history per tab.
-  final _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
   /// Tells My Bookshelf to go back to all shelves and reload, so books you
   /// just added in Search show up.
@@ -34,6 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Ticks each time you open the For you tab.
   final _forYouOpened = ValueNotifier<int>(0);
+
+  final _nearbyOpened = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -46,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _bookshelfReset.dispose();
     _forYouOpened.dispose();
+    _nearbyOpened.dispose();
     super.dispose();
   }
 
@@ -56,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (index == 0) _bookshelfReset.value++;
     if (index == 2) _forYouOpened.value++;
+    if (index == 3) _nearbyOpened.value++;
     setState(() => _tab = index);
   }
 
@@ -65,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
       BookshelfTab(reset: _bookshelfReset),
       const SearchTab(),
       ForYouTab(onRateBooks: () => _selectTab(0), opened: _forYouOpened),
+      NearbyView(opened: _nearbyOpened),
       const ProfileTab(),
     ];
 
@@ -88,16 +94,21 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: const Icon(Icons.auto_stories_outlined),
             selectedIcon: const Icon(Icons.auto_stories),
-            label: tr(context, 'My Bookshelf'),
+            label: tr(context, 'Bookshelf'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.search),
-            label: tr(context, 'Search books'),
+            label: tr(context, 'Search'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.auto_awesome_outlined),
             selectedIcon: const Icon(Icons.auto_awesome),
             label: tr(context, 'For you'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map),
+            label: tr(context, 'Nearby'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
