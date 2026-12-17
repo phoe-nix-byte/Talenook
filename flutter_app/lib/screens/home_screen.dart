@@ -83,6 +83,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
+      // Pages scroll behind the floating tab bar.
+      extendBody: true,
       // IndexedStack keeps each tab's state when you switch away and back.
       body: IndexedStack(
         index: _tab,

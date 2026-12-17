@@ -4,6 +4,7 @@ import '../l10n/tr.dart';
 import '../models/community.dart';
 import '../models/shelf_book.dart';
 import '../services/community_service.dart';
+import '../widgets/pill_tab_bar.dart';
 
 /// Readers' notes for one book: the switch to share your own notes
 /// (without your name) at the top, then other readers' notes by page.
@@ -120,7 +121,7 @@ class _ReadersNotesPageState extends State<ReadersNotesPage> {
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, "Readers' notes"))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withTabBarSpace(context, const EdgeInsets.all(16)),
         children: [
           Text(widget.entry.book.title, style: theme.textTheme.titleMedium),
           Text(

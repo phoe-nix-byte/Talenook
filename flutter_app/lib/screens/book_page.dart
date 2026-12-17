@@ -11,6 +11,7 @@ import '../services/shelf_service.dart';
 
 import '../widgets/book_cover.dart';
 import '../widgets/book_notes_section.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/progress_card.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/buy_card.dart';
@@ -114,7 +115,7 @@ class _BookPageState extends State<BookPage> {
           // Show what we already know while the rest loads.
           final details = snapshot.data ?? const BookDetails();
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: withTabBarSpace(context, const EdgeInsets.all(16)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

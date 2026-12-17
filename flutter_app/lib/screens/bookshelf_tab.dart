@@ -8,6 +8,7 @@ import '../models/shelf_book.dart';
 import '../services/shelf_service.dart';
 
 import '../widgets/book_cover.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/reading_card.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shelf_add_bar.dart';
@@ -181,7 +182,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
     final query = _query.trim().toLowerCase();
     final reading = _books.where((b) => b.shelf == 'Reading').toList();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: withTabBarSpace(context, const EdgeInsets.all(16)),
       children: [
         SearchField(
           controller: _queryController,
@@ -344,7 +345,7 @@ class _BookshelfTabState extends State<BookshelfTab> {
   Widget _oneShelf(String shelf) {
     final books = _books.where((b) => b.shelf == shelf).toList();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: withTabBarSpace(context, const EdgeInsets.all(16)),
       children: [
         Align(
           alignment: Alignment.centerLeft,
