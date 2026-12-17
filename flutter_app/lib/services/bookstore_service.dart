@@ -21,7 +21,7 @@ class Bookstore {
   final String address;
   final double lat;
   final double lng;
-
+ 
   /// Opens the store on Google Maps (directions, hours, phone, website).
   final String mapsUrl;
   final double distanceKm;
