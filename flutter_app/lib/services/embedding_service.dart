@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 /// A book's embedding (384 numbers) and its genres.
 class Embedded {
@@ -80,7 +81,10 @@ class EmbeddingService {
       _chunks(
         items,
         _embedBatch,
-      ).map((batch) => _call(batch).catchError((_) => <String, Embedded>{})),
+      ).map((batch) => _call(batch).catchError((Object e) {
+            debugPrint('embed-books failed: $e');
+            return <String, Embedded>{};
+          })),
     );
     return {for (final part in parts) ...part};
   }

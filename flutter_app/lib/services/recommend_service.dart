@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../models/book.dart';
@@ -131,6 +132,8 @@ class RecommendService {
 
     // ---- 2. Learn your taste ----
     final model = TasteModel.learn(tasteBooks);
+    debugPrint('ForYou: rated=$rated useful=${useful.length} '
+        'embedded=${shelfEmb.length} model=${model != null}');
     if (model == null) return ForYouFeed(rows: const [], ratedCount: rated);
 
     // ---- 3. Pick authors and genres to search (random each launch) ----
@@ -140,8 +143,9 @@ class RecommendService {
     for (final b in useful) {
       final w = weight(b);
       final author = b.book.author.split(',').first.trim();
-      if (author.isNotEmpty)
+      if (author.isNotEmpty) {
         authorScore[author] = (authorScore[author] ?? 0) + w;
+      }
       for (final g in shelfEmb[b.book.id]?.genres ?? const <String>[]) {
         final key = TasteModel.genreKey(g);
         if (!_usableGenre(key)) continue;
@@ -294,7 +298,10 @@ class RecommendService {
   Future<Map<String, Embedded>> _embedShelf(List<ShelfBook> books) async {
     final result = await _embeddings
         .lookup([for (final b in books) b.book.id])
-        .catchError((_) => <String, Embedded>{});
+        .catchError((Object e) {
+          debugPrint('embed-books lookup failed: $e');
+          return <String, Embedded>{};
+        });
     final missing = books.where((b) => !result.containsKey(b.book.id)).toList();
     if (missing.isEmpty) return result;
 
@@ -339,8 +346,9 @@ class RecommendService {
         TasteModel.authorKey(s.candidate.author),
         () => [],
       );
-      if (same.any((v) => _dot(v, s.candidate.vector) >= _duplicateSimilarity))
+      if (same.any((v) => _dot(v, s.candidate.vector) >= _duplicateSimilarity)) {
         continue;
+      }
       same.add(s.candidate.vector);
       kept.add(s);
     }
@@ -348,7 +356,7 @@ class RecommendService {
   }
 
   Future<List<_Found>> _google(String query, {int startIndex = 0}) async {
-    final uri = Uri.https('www.googleapis.com', '/books/v1/volumes', {
+      final uri = Uri.https('www.googleapis.com', '/books/v1/volumes', {
       'q': query,
       'maxResults': '40',
       'startIndex': '$startIndex',
