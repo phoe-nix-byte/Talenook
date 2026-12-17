@@ -35,7 +35,7 @@ class BookToEmbed {
 /// seen, so each book is only embedded once.
 class EmbeddingService {
   static const _lookupBatch = 100;
-  static const _embedBatch = 20; // the function embeds at most 20 per call
+  static const _embedBatch = 1; // the function embeds at most 20 per call
 
   /// The text that represents a book, same recipe as the Streamlit app:
   /// "Title. by Author. Genre, genre. Description".
@@ -50,7 +50,7 @@ class EmbeddingService {
       title,
       if (author.isNotEmpty) 'by $author',
       if (genres.isNotEmpty) genres.take(12).join(', '),
-      if (desc.isNotEmpty) desc.length > 1500 ? desc.substring(0, 1500) : desc,
+      if (desc.isNotEmpty) desc.length > 600 ? desc.substring(0, 600) : desc,
     ];
     return parts.where((p) => p.isNotEmpty).join('. ');
   }
@@ -77,16 +77,23 @@ class EmbeddingService {
             if (e.value.isbn != null) 'isbn': e.value.isbn!,
           },
     ];
-    final parts = await Future.wait(
-      _chunks(
-        items,
-        _embedBatch,
-      ).map((batch) => _call(batch).catchError((Object e) {
+    final batches = _chunks(items, _embedBatch);
+    final result = <String, Embedded>{};
+    // 3 calls at a time, so the function doesn't run out of memory.
+    for (var i = 0; i < batches.length; i += 3) {
+      final parts = await Future.wait(
+        batches.skip(i).take(3).map(
+          (batch) => _call(batch).catchError((Object e) {
             debugPrint('embed-books failed: $e');
             return <String, Embedded>{};
-          })),
-    );
-    return {for (final part in parts) ...part};
+          }),
+        ),
+      );
+      for (final part in parts) {
+        result.addAll(part);
+      }
+    }
+    return result;
   }
 
   Future<Map<String, Embedded>> _call(List<Map<String, Object>> batch) async {

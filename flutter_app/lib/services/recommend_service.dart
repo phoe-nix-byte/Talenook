@@ -73,7 +73,7 @@ class ForYouFeed {
 class RecommendService {
   static const _googleKey = String.fromEnvironment('GOOGLE_BOOKS_API_KEY');
   static const _maxShelfBooks = 80; // most recent books used for learning
-  static const _perQuery = 25; // candidates kept from each search
+  static const _perQuery = 8; // candidates kept from each search
   static const _shake = 0.35; // how much randomness is added (in stars)
   static const _duplicateSimilarity = 0.8; // same author + this = same book
 

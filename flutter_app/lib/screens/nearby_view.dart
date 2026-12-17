@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/tr.dart';
 import '../services/bookstore_service.dart';
+import '../widgets/search_field.dart';
 import '../widgets/store_tile.dart';
 
 /// Map + list of bookstores and libraries near you. Used two ways:
@@ -40,8 +42,14 @@ class _NearbyViewState extends State<NearbyView> {
   final _service = BookstoreService();
   GoogleMapController? _map;
 
+  final _area = TextEditingController();
   bool _started = false;
+
+  /// The center of the search: you, or the place you typed.
   LatLng? _me;
+
+  /// The place you typed, or null when using your own location.
+  String? _areaName;
   List<Bookstore> _stores = [];
 
   /// Which places to show: 'all', 'bookstore' or 'library'.
@@ -81,6 +89,7 @@ class _NearbyViewState extends State<NearbyView> {
   @override
   void dispose() {
     widget.opened?.removeListener(_start);
+    _area.dispose();
     _map?.dispose();
     super.dispose();
   }
@@ -92,31 +101,72 @@ class _NearbyViewState extends State<NearbyView> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// Your own location (asks for permission the first time).
+  Future<void> _load() => _run(() async {
+    final position = await _service.currentPosition();
+    return (LatLng(position.latitude, position.longitude), null);
+  });
+
+  /// A city, address or ZIP code you typed instead of sharing location.
+  Future<void> _searchArea(String text) async {
+    final place = text.trim();
+    if (place.isEmpty) return;
+    await _run(() async {
+      List<Location> found;
+      try {
+        found = await Geocoding().locationFromAddress(place);
+      } catch (_) {
+        throw const _NotFound(); // the phone's geocoder had no match
+      }
+      if (found.isEmpty) throw const _NotFound();
+      return (LatLng(found.first.latitude, found.first.longitude), place);
+    });
+  }
+
+  /// Finds the center ([where]) and loads the places around it.
+  Future<void> _run(Future<(LatLng, String?)> Function() where) async {
     setState(() {
       _loading = true;
-      _problem = null;
       _error = null;
     });
     try {
-      final position = await _service.currentPosition();
-      final stores = await _service.nearby(
-        position.latitude,
-        position.longitude,
-      );
+      final (center, name) = await where();
+      final stores = await _service.nearby(center.latitude, center.longitude);
       if (!mounted) return;
       setState(() {
-        _me = LatLng(position.latitude, position.longitude);
+        _me = center;
+        _areaName = name;
         _stores = stores;
+        _selectedId = null;
+        _problem = null;
       });
+      if (name == null) _area.clear();
       _fitMap();
     } on LocationProblem catch (problem) {
       if (mounted) setState(() => _problem = problem);
+    } on _NotFound {
+      // Keep what's on screen and say so.
+      if (mounted) {
+        _snack(
+          tr(context, "Couldn't find that place. Try a city or ZIP code."),
+        );
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (!mounted) return;
+      if (_me != null || _problem != null) {
+        _snack('${tr(context, 'Something went wrong:')} $error');
+      } else {
+        setState(() => _error = '$error');
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Zooms so you and the closest stores are all on the map.
@@ -183,7 +233,10 @@ class _NearbyViewState extends State<NearbyView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_me == null && (_loading || !_started)) {
+    if (_me == null &&
+        _problem == null &&
+        _error == null &&
+        (_loading || !_started)) {
       return const Center(child: CircularProgressIndicator());
     }
     final problem = _problem;
@@ -201,8 +254,10 @@ class _NearbyViewState extends State<NearbyView> {
             gestureRecognizers: {
               Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
             },
-            myLocationEnabled: true,
-            myLocationButtonEnabled: true,
+            // Your blue dot + "go to me" button, only when the search
+            // is around you (not around a place you typed).
+            myLocationEnabled: _areaName == null,
+            myLocationButtonEnabled: _areaName == null,
             onMapCreated: (controller) {
               _map = controller;
               _fitMap();
@@ -226,10 +281,30 @@ class _NearbyViewState extends State<NearbyView> {
         ),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _load,
+            onRefresh: () =>
+                _areaName == null ? _load() : _searchArea(_areaName!),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
+                _areaField(),
+                if (_loading) const LinearProgressIndicator(),
+                if (_areaName != null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          trf(context, 'Near {place}', {'place': _areaName!}),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _loading ? null : _load,
+                        icon: const Icon(Icons.my_location, size: 18),
+                        label: Text(tr(context, 'Use my location')),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 12),
                 Text(
                   query == null
                       ? tr(context, 'Bookstores and libraries near you')
@@ -286,9 +361,18 @@ class _NearbyViewState extends State<NearbyView> {
     );
   }
 
+  /// "City, address or ZIP code" box, for anyone who'd rather not share
+  /// their location (or wants to look somewhere else).
+  Widget _areaField() => SearchField(
+    controller: _area,
+    hintText: tr(context, 'City, address or ZIP code'),
+    prefixIcon: Icons.location_on_outlined,
+    onSearch: _searchArea,
+  );
+
   Widget _problemView(LocationProblem? problem) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -301,7 +385,18 @@ class _NearbyViewState extends State<NearbyView> {
                   : '${tr(context, 'Something went wrong:')} $_error',
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Text(
+              tr(context, 'Or search an area instead:'),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _areaField(),
+            if (_loading) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               alignment: WrapAlignment.center,
@@ -313,7 +408,7 @@ class _NearbyViewState extends State<NearbyView> {
                   ),
                 OutlinedButton(
                   onPressed: _load,
-                  child: Text(tr(context, 'Try again')),
+                  child: Text(tr(context, 'Use my location')),
                 ),
               ],
             ),
@@ -322,4 +417,9 @@ class _NearbyViewState extends State<NearbyView> {
       ),
     );
   }
+}
+
+/// The place you typed wasn't found.
+class _NotFound implements Exception {
+  const _NotFound();
 }

@@ -64,7 +64,7 @@ class BookstoreService {
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       throw const LocationProblem(
-        'Talenook needs your location to find bookstores near you.',
+        'Share your location to see bookstores and libraries near you.',
         canOpenSettings: true,
       );
     }
