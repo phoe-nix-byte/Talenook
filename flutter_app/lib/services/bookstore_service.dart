@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// One bookstore near you.
+/// One bookstore or library near you.
 class Bookstore {
   const Bookstore({
     required this.id,
@@ -13,6 +13,7 @@ class Bookstore {
     required this.lng,
     required this.mapsUrl,
     required this.distanceKm,
+    this.kind = 'bookstore',
   });
 
   final String id;
@@ -24,6 +25,10 @@ class Bookstore {
   /// Opens the store on Google Maps (directions, hours, phone, website).
   final String mapsUrl;
   final double distanceKm;
+
+  /// 'bookstore' or 'library'.
+  final String kind;
+  bool get isLibrary => kind == 'library';
 
   /// "0.4 mi" in the US, "0.6 km" elsewhere.
   String distanceLabel(bool miles) => miles
@@ -91,6 +96,7 @@ class BookstoreService {
             (s['lat'] as num).toDouble(),
             (s['lng'] as num).toDouble(),
           ),
+          kind: s['kind']?.toString() ?? 'bookstore',
         ),
     ]..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
     return stores;
@@ -111,6 +117,7 @@ class BookstoreService {
   /// A link that shows whether this store has the book, for chains whose
   /// websites show in-store stock. null for other stores.
   static Uri? stockLink(Bookstore store, String query) {
+    if (store.isLibrary) return libraryLink(query);
     final name = store.name.toLowerCase();
     final q = Uri.encodeComponent(query);
     if (name.contains('barnes') && name.contains('noble')) {
@@ -125,5 +132,14 @@ class BookstoreService {
       return Uri.parse('https://www.booksamillion.com/search?query=$q');
     }
     return null;
+  }
+
+  /// WorldCat: which libraries near you have this book (ISBN when we have
+  /// one). Your library's own catalog is one tap away from there.
+  static Uri libraryLink(String query) {
+    final isbn = RegExp(r'^[0-9Xx]{10}([0-9]{3})?$').hasMatch(query);
+    return Uri.https('search.worldcat.org', '/search', {
+      'q': isbn ? 'bn:$query' : query,
+    });
   }
 }

@@ -363,12 +363,12 @@ class RecommendService {
         if (item is Map<String, dynamic>)
           _Found(
             Book.fromGoogleBooks(item),
-            [
+            <String>{
               for (final c
                   in ((item['volumeInfo'] as Map?)?['categories'] as List?) ??
                       [])
                 ...c.toString().split(' / '),
-            ].toSet().toList(),
+            }.toList(),
             _isbn(item),
           ),
     ];

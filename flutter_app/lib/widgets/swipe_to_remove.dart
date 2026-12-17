@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart'
-    show GestureRecognizerFactoryWithHandlers, PointerDeviceKind;
+    show PointerDeviceKind;
 
 import '../l10n/tr.dart';
 
