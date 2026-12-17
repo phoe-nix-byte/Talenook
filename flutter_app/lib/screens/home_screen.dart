@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/tr.dart';
 import '../services/app_settings.dart';
 import '../services/profile_service.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/talenook_app_bar.dart';
 import 'bookshelf_tab.dart';
 import 'for_you_tab.dart';
@@ -94,38 +95,33 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ],
       ),
+      // Floating pill tab bar (widgets/pill_tab_bar.dart).
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: AppSettings.tabLabels,
-        builder: (context, showLabels, _) => NavigationBar(
+        builder: (context, showLabels, _) => PillTabBar(
           selectedIndex: _tab,
-          onDestinationSelected: _selectTab,
-          labelBehavior: showLabels
-              ? NavigationDestinationLabelBehavior.alwaysShow
-              : NavigationDestinationLabelBehavior.alwaysHide,
-          height: showLabels ? null : 64,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.auto_stories_outlined),
-              selectedIcon: const Icon(Icons.auto_stories),
+          onSelected: _selectTab,
+          showLabels: showLabels,
+          tabs: [
+            PillTab(
+              icon: Icons.auto_stories_outlined,
+              selectedIcon: Icons.auto_stories,
               label: tr(context, 'Bookshelf'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.search),
-              label: tr(context, 'Search'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.auto_awesome_outlined),
-              selectedIcon: const Icon(Icons.auto_awesome),
+            PillTab(icon: Icons.search, label: tr(context, 'Search')),
+            PillTab(
+              icon: Icons.auto_awesome_outlined,
+              selectedIcon: Icons.auto_awesome,
               label: tr(context, 'For you'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.map_outlined),
-              selectedIcon: const Icon(Icons.map),
+            PillTab(
+              icon: Icons.map_outlined,
+              selectedIcon: Icons.map,
               label: tr(context, 'Nearby'),
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
+            PillTab(
+              icon: Icons.person_outline,
+              selectedIcon: Icons.person,
               label: tr(context, 'Profile'),
             ),
           ],
