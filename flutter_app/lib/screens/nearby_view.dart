@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/tr.dart';
 import '../services/bookstore_service.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/search_field.dart';
 import '../widgets/store_tile.dart';
 
@@ -284,7 +285,10 @@ class _NearbyViewState extends State<NearbyView> {
             onRefresh: () =>
                 _areaName == null ? _load() : _searchArea(_areaName!),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: withTabBarSpace(
+                context,
+                const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              ),
               children: [
                 _areaField(),
                 if (_loading) const LinearProgressIndicator(),

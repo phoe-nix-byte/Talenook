@@ -8,6 +8,7 @@ import '../models/book.dart';
 import '../services/book_search_service.dart';
 import '../services/shelf_service.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/search_field.dart';
 import 'book_page.dart';
 
@@ -173,7 +174,10 @@ class _SearchTabState extends State<SearchTab> {
           child: ListView.builder(
             // Scrolling the results also closes the keyboard.
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: withTabBarSpace(
+              context,
+              const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            ),
             itemCount: _results.length,
             itemBuilder: (context, index) {
               final book = _results[index];

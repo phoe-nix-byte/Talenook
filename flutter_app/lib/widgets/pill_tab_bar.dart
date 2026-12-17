@@ -179,3 +179,9 @@ class _TabButton extends StatelessWidget {
     );
   }
 }
+
+/// Pages scroll behind the floating tab bar. Use this for a scrolling page's
+/// padding so its last item can still scroll up above the bar:
+///   padding: withTabBarSpace(context, const EdgeInsets.all(16)),
+EdgeInsets withTabBarSpace(BuildContext context, EdgeInsets padding) => padding
+    .copyWith(bottom: padding.bottom + MediaQuery.paddingOf(context).bottom);

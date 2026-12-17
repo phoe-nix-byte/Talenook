@@ -6,6 +6,7 @@ import '../models/book.dart';
 import '../services/recommend_service.dart';
 import '../services/taste_model.dart';
 import '../widgets/book_cover.dart';
+import '../widgets/pill_tab_bar.dart';
 import 'book_page.dart';
 
 /// For you tab.
@@ -109,7 +110,10 @@ class _ForYouTabState extends State<ForYouTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: withTabBarSpace(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

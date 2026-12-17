@@ -6,6 +6,7 @@ import '../l10n/tr.dart';
 import '../models/community.dart';
 import '../models/shelf_book.dart';
 import '../services/community_service.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/star_rating.dart';
 
 /// Share your thoughts: one short comment per reader per book, shown with
@@ -174,7 +175,7 @@ class _ShareThoughtsPageState extends State<ShareThoughtsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Share your thoughts'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withTabBarSpace(context, const EdgeInsets.all(16)),
         children: [
           Text(widget.entry.book.title, style: theme.textTheme.titleMedium),
           Text(

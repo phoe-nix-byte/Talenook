@@ -4,6 +4,7 @@ import '../l10n/tr.dart';
 import '../models/profile.dart';
 import '../services/profile_service.dart';
 import '../services/app_settings.dart';
+import '../widgets/pill_tab_bar.dart';
 
 /// Profile tab: photo, name, email, settings (language and
 /// dark mode), sign out and delete account.
@@ -172,7 +173,7 @@ class _ProfileTabState extends State<ProfileTab> {
     final photo = profile.avatarUrl;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: withTabBarSpace(context, const EdgeInsets.all(16)),
       children: [
         // Photo (Google) or the first letter of the name.
         Center(
