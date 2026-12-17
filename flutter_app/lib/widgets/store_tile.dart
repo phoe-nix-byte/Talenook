@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/tr.dart';
 import '../services/bookstore_service.dart';
 
-/// One store in the nearby list: name, distance, address, and buttons for
-/// directions and (for chains that show it online) stock of this book.
+/// One bookstore or library in the nearby list: name, distance, address,
+/// and buttons for directions and (when you're looking for a book) where
+/// to check for it: the chain's site for bookstores, WorldCat for libraries.
 class StoreTile extends StatelessWidget {
   const StoreTile({
     required this.store,
@@ -49,6 +50,18 @@ class StoreTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, right: 8),
+                    child: Icon(
+                      store.isLibrary
+                          ? Icons.local_library_outlined
+                          : Icons.storefront_outlined,
+                      size: 20,
+                      color: store.isLibrary
+                          ? const Color(0xFF3B6EA8)
+                          : scheme.primary,
+                    ),
+                  ),
                   Expanded(
                     child: Text(
                       store.name,
@@ -81,8 +94,18 @@ class StoreTile extends StatelessWidget {
                   if (stockUrl != null)
                     TextButton.icon(
                       onPressed: () => onOpen(stockUrl!),
-                      icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                      label: Text(tr(context, 'Check stock')),
+                      icon: Icon(
+                        store.isLibrary
+                            ? Icons.search
+                            : Icons.inventory_2_outlined,
+                        size: 18,
+                      ),
+                      label: Text(
+                        tr(
+                          context,
+                          store.isLibrary ? 'Find in libraries' : 'Check stock',
+                        ),
+                      ),
                     ),
                 ],
               ),

@@ -11,7 +11,7 @@ import '../l10n/tr.dart';
 import '../services/bookstore_service.dart';
 import '../widgets/store_tile.dart';
 
-/// Map + list of bookstores near you. Used two ways:
+/// Map + list of bookstores and libraries near you. Used two ways:
 /// - as the Nearby tab (no book; [opened] makes it wait until you open the
 ///   tab, so the app doesn't ask for your location at launch), and
 /// - from a book page (with a book, so chains get a "Check stock" button).
@@ -43,6 +43,13 @@ class _NearbyViewState extends State<NearbyView> {
   bool _started = false;
   LatLng? _me;
   List<Bookstore> _stores = [];
+
+  /// Which places to show: 'all', 'bookstore' or 'library'.
+  String _filter = 'all';
+
+  List<Bookstore> get _shown => _filter == 'all'
+      ? _stores
+      : _stores.where((s) => s.kind == _filter).toList();
   String? _selectedId;
   bool _loading = false;
   LocationProblem? _problem;
@@ -117,7 +124,7 @@ class _NearbyViewState extends State<NearbyView> {
     final map = _map;
     final me = _me;
     if (map == null || me == null) return;
-    final points = [me, for (final s in _stores.take(6)) LatLng(s.lat, s.lng)];
+    final points = [me, for (final s in _shown.take(6)) LatLng(s.lat, s.lng)];
     if (points.length == 1) {
       map.animateCamera(CameraUpdate.newLatLngZoom(me, 13));
       return;
@@ -201,10 +208,16 @@ class _NearbyViewState extends State<NearbyView> {
               _fitMap();
             },
             markers: {
-              for (final s in _stores)
+              for (final s in _shown)
                 Marker(
                   markerId: MarkerId(s.id),
                   position: LatLng(s.lat, s.lng),
+                  // Red pins = bookstores, blue pins = libraries.
+                  icon: s.isLibrary
+                      ? BitmapDescriptor.defaultMarkerWithHue(
+                          BitmapDescriptor.hueAzure,
+                        )
+                      : BitmapDescriptor.defaultMarker,
                   infoWindow: InfoWindow(title: s.name),
                   onTap: () => setState(() => _selectedId = s.id),
                 ),
@@ -219,22 +232,41 @@ class _NearbyViewState extends State<NearbyView> {
               children: [
                 Text(
                   query == null
-                      ? tr(context, 'Bookstores near you')
+                      ? tr(context, 'Bookstores and libraries near you')
                       : trf(context, 'Looking for {title}', {
                           'title': widget.title!,
                         }),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                if (_stores.isEmpty)
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final (value, label) in [
+                      ('all', 'All'),
+                      ('bookstore', 'Bookstores'),
+                      ('library', 'Libraries'),
+                    ])
+                      ChoiceChip(
+                        label: Text(tr(context, label)),
+                        selected: _filter == value,
+                        onSelected: (_) {
+                          setState(() => _filter = value);
+                          _fitMap();
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_shown.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                      tr(context, 'No bookstores found nearby.'),
+                      tr(context, 'Nothing found nearby.'),
                       textAlign: TextAlign.center,
                     ),
                   ),
-                for (final store in _stores)
+                for (final store in _shown)
                   StoreTile(
                     store: store,
                     distance: store.distanceLabel(_miles),
